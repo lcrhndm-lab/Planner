@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>나만의 플래너</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="플래너" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
     :root {
@@ -242,6 +250,19 @@
     .tx-empty { padding: 26px 0 10px; text-align: center; color: var(--muted); font-size: 13px; }
     .plan-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
 
+    .cal-grid { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .month-day { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    #monthDayList:empty::before { content: "일정 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
+
+    .account { max-width: 1040px; margin: -40px auto 0; padding: 0 24px 40px; text-align: center; }
+    .account-status { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .account-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .btn:disabled { opacity: 0.5; }
+    @media (max-width: 760px) {
+      .app { padding-bottom: 56px; }
+      .account { padding: 0 12px calc(100px + env(safe-area-inset-bottom)); }
+    }
+
     /* 화면 밖으로 밀림 방지 */
     button, input, select { touch-action: manipulation; }
     .panel, .today-layout > *, .split-2 > * { min-width: 0; }
@@ -314,6 +335,11 @@
       </div>
 
       <div class="cal-grid" id="calGrid"></div>
+
+      <div id="monthDay" class="month-day">
+        <strong id="monthDayTitle"></strong>
+        <div id="monthDayList" style="margin-top:6px;"></div>
+      </div>
 
       <div id="calComposerMount"></div>
 
@@ -425,6 +451,17 @@
       </div>
     </section>
   </div>
+
+  <footer class="account">
+    <div class="account-status" id="syncStatus">이 기기에만 저장 중</div>
+    <div class="account-buttons">
+      <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
+      <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
+      <button class="btn" id="exportBtn" type="button">백업 저장</button>
+      <button class="btn" id="importBtn" type="button">백업 불러오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+  </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -552,6 +589,7 @@
         } catch (err) {
           console.error('Failed to save state:', err);
         }
+        window.dispatchEvent(new Event('planner:saved'));
       }
 
       function createTaskComposer(mountId, placeholder) {
@@ -731,7 +769,6 @@
         list.splice(nIdx === -1 ? pIdx + 1 : nIdx + (before ? 0 : 1), 0, moved);
         save();
         render();
-        showToast('하위목록에서 뺐어요');
       }
 
       function makeHandle(date, id, parentId, title) {
@@ -905,6 +942,9 @@
         const weekComposerMount = document.getElementById('weekComposerMount');
         grid.innerHTML = '';
         grid.classList.toggle('week', state.viewMode === 'week');
+        document.getElementById('monthDay').classList.toggle('hidden', state.viewMode !== 'month');
+        document.getElementById('monthDayTitle').textContent = fmtLabel(state.selectedDate);
+        renderTaskList(document.getElementById('monthDayList'), state.selectedDate);
 
         DOW_LABELS.forEach((label) => {
           const dow = document.createElement('div');
@@ -1241,7 +1281,8 @@
 
       function renderTitle() {
         const title = state.title || DEFAULT_TITLE;
-        document.getElementById('appTitle').textContent = title;
+        const h1 = document.getElementById('appTitle');
+        if (h1) h1.textContent = title; // 이름을 바꾸는 중에는 건너뜀
         document.title = title;
       }
 
@@ -1352,6 +1393,36 @@
         render();
       });
 
+      // 달력을 좌우로 밀면 이전/다음 달(주)로 이동
+      (function () {
+        const grid = document.getElementById('calGrid');
+        let start = null;
+        let swiped = false;
+        grid.addEventListener('pointerdown', (e) => {
+          swiped = false;
+          start = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+        });
+        grid.addEventListener('pointercancel', () => { start = null; });
+        window.addEventListener('pointerup', (e) => {
+          if (!start) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          start = null;
+          if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          swiped = true;
+          document.getElementById(dx < 0 ? 'nextPeriod' : 'prevPeriod').click();
+          grid.animate?.(
+            [{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }],
+            { duration: 220, easing: 'ease-out' }
+          );
+        });
+        // 밀기 끝에 날짜가 눌리지 않도록 함
+        grid.addEventListener('click', (e) => {
+          if (swiped) e.stopPropagation();
+          swiped = false;
+        }, true);
+      })();
+
       document.getElementById('weeklyAddBtn').addEventListener('click', () => {
         const input = document.getElementById('weeklyInput');
         if (!input.value.trim()) return;
@@ -1419,7 +1490,274 @@
       document.getElementById('filterCat').addEventListener('change', renderLedger);
 
       render();
+
+      // 동기화·백업용 창구 (기기마다 다른 화면 상태는 제외)
+      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'budget', 'transactions'];
+      const pick = (src) => {
+        const out = {};
+        SYNC_KEYS.forEach((k) => { out[k] = src[k] ?? defaultState()[k] ?? DEFAULT_TITLE; });
+        const data = JSON.parse(JSON.stringify(out));
+        Object.keys(data.tasksByDate).forEach((d) => { if (!data.tasksByDate[d].length) delete data.tasksByDate[d]; });
+        Object.keys(data.memosByDate).forEach((d) => { if (!data.memosByDate[d]) delete data.memosByDate[d]; });
+        return data;
+      };
+      window.planner = {
+        toast: showToast,
+        getData: () => pick(state),
+        getDefault: () => pick(defaultState()),
+        // 저장 이벤트 없이 화면에 반영
+        applyData(data) {
+          Object.assign(state, JSON.parse(JSON.stringify(data)));
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { console.error(err); }
+          render();
+        },
+        // 백업 불러오기: 저장하고 동기화까지 진행
+        importData(data) {
+          Object.assign(state, pick({ ...defaultState(), ...data }));
+          save();
+          render();
+        }
+      };
     })();
+  </script>
+
+  <script type="module">
+    const firebaseConfig = {
+      apiKey: 'AIzaSyAIgxeSNxKrdWT0hJr5NVOWF0Ns_C4O-Bs',
+      authDomain: 'om-planner-3e87d.firebaseapp.com',
+      projectId: 'om-planner-3e87d',
+      storageBucket: 'om-planner-3e87d.firebasestorage.app',
+      messagingSenderId: '1924981264',
+      appId: '1:1924981264:web:4cfa54a74774dc8747a095'
+    };
+    const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
+    const META = 'planner_sync_v1';
+    const $ = (id) => document.getElementById(id);
+    const app = window.planner;
+    const status = (msg) => { $('syncStatus').textContent = msg; };
+
+    const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+    const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { console.error(err); } };
+
+    // ── 병합: 마지막으로 맞춘 상태(base)와 비교해 양쪽의 변경을 모두 살림 ──
+    const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const canon = (v) => Array.isArray(v) ? `[${v.map(canon)}]`
+      : isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`)}}`
+      : JSON.stringify(v) ?? 'u';
+    const same = (a, b) => canon(a) === canon(b);
+    const byId = (v) => Array.isArray(v) && v.every((x) => x && x.id);
+
+    function merge(base, local, remote) {
+      if (same(local, remote)) return local;
+      if (base !== undefined && same(local, base)) return remote;
+      if (base !== undefined && same(remote, base)) return local;
+      if (local === undefined) return remote;
+      if (remote === undefined) return local;
+      if (byId(local) && byId(remote)) {
+        const find = (list, id) => (list || []).find((x) => x.id === id);
+        const ids = [...new Set([...local, ...remote].map((x) => x.id))];
+        return ids.map((id) => mergeEntry(find(base, id), find(local, id), find(remote, id))).filter((x) => x !== undefined);
+      }
+      if (isObj(local) && isObj(remote)) {
+        const out = {};
+        new Set([...Object.keys(local), ...Object.keys(remote)]).forEach((k) => {
+          const v = mergeEntry(base?.[k], local[k], remote[k]);
+          if (v !== undefined) out[k] = v;
+        });
+        return out;
+      }
+      return base === undefined ? remote : local;
+    }
+    // 한쪽에서 지웠고 다른 쪽은 그대로면 삭제, 다른 쪽이 고쳤으면 남김
+    function mergeEntry(base, local, remote) {
+      if (base !== undefined && local === undefined) return same(base, remote) ? undefined : remote;
+      if (base !== undefined && remote === undefined) return same(base, local) ? undefined : local;
+      return merge(base, local, remote);
+    }
+
+    // ── 백업 ──
+    $('exportBtn').addEventListener('click', async () => {
+      const name = `planner-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
+      const file = new File([JSON.stringify(app.getData(), null, 2)], name, { type: 'application/json' });
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch { /* 취소 */ }
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $('importBtn').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!isObj(data?.tasksByDate) || !isObj(data?.budget?.categories) || !Array.isArray(data?.transactions)) throw new Error('형식');
+        if (!confirm('지금 데이터를 백업 파일 내용으로 바꿀까요?')) return;
+        app.importData(data);
+        app.toast('불러왔어요');
+      } catch {
+        app.toast('플래너 백업 파일이 아니에요');
+      }
+    });
+
+    // ── 로그인과 동기화 ──
+    try {
+      const [{ initializeApp }, A, F] = await Promise.all([
+        import(`${SDK}/firebase-app.js`),
+        import(`${SDK}/firebase-auth.js`),
+        import(`${SDK}/firebase-firestore.js`)
+      ]);
+      const fb = initializeApp(firebaseConfig);
+      const auth = A.getAuth(fb);
+      const db = F.getFirestore(fb);
+
+      let user = null;
+      let ref = null;
+      let stop = null;
+      let timer = null;
+      let pushing = false;
+      let ready = false; // 서버 상태를 한 번 받은 뒤에만 올림
+
+      const meta = () => readJson(META) || { owner: null, base: null };
+      const setBase = (base) => writeJson(META, { owner: user.uid, base });
+      const parse = (snap) => (snap.exists() ? JSON.parse(snap.data().json) : undefined);
+      const fail = (err) => {
+        console.error(err);
+        status(err?.code === 'permission-denied'
+          ? '동기화 실패: 허용되지 않은 계정이거나 규칙이 게시되지 않았어요'
+          : '동기화 대기 중 (연결되면 다시 시도해요)');
+      };
+
+      // 처음 연결할 때: 새 기기의 기본 예산이 서버 설정을 덮지 않도록 함
+      function firstMerge(local, remote) {
+        const out = merge(undefined, local, remote);
+        out.budget = remote.budget;
+        if (local.title === app.getDefault().title) out.title = remote.title;
+        return out;
+      }
+      const combine = (base, local, remote) => (base ? merge(base, local, remote) : firstMerge(local, remote));
+
+      async function push() {
+        if (!ready || !user) return;
+        if (pushing) return schedule();
+        const sent = app.getData();
+        const base = meta().base;
+        if (base && same(sent, base)) return status(`${user.email} · 동기화됨`);
+        const uid = user.uid;
+        pushing = true;
+        status('동기화 중…');
+        try {
+          const merged = await F.runTransaction(db, async (tx) => {
+            const remote = parse(await tx.get(ref));
+            const next = remote ? combine(base, sent, remote) : sent;
+            tx.set(ref, { json: JSON.stringify(next), updatedAt: F.serverTimestamp() });
+            return next;
+          });
+          if (user?.uid !== uid) return;
+          setBase(merged);
+          // 올리는 동안 바뀐 내용은 유지
+          const now = app.getData();
+          const next = merge(sent, now, merged);
+          if (!same(next, now)) app.applyData(next);
+          if (same(next, merged)) status(`${user.email} · 동기화됨`);
+          else schedule();
+        } catch (err) {
+          fail(err);
+        } finally {
+          pushing = false;
+        }
+      }
+      function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(push, 800);
+      }
+
+      function onRemote(snap) {
+        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        ready = true;
+        const remote = parse(snap);
+        if (remote) {
+          const base = meta().base;
+          const local = app.getData();
+          const next = combine(base, local, remote);
+          setBase(remote);
+          if (!same(next, local)) app.applyData(next);
+          if (same(next, remote)) return status(`${user.email} · 동기화됨`);
+        }
+        schedule();
+      }
+
+      function listen() {
+        stop?.();
+        stop = F.onSnapshot(ref, { includeMetadataChanges: true }, onRemote, fail);
+      }
+
+      // 다른 계정으로 바뀌면 이전 계정의 데이터가 섞이지 않게 따로 보관
+      function switchOwner(uid) {
+        const m = meta();
+        if (m.owner === uid) return;
+        if (m.owner) {
+          writeJson(`${META}_${m.owner}`, { data: app.getData(), base: m.base });
+          const kept = readJson(`${META}_${uid}`);
+          app.applyData(kept?.data || app.getDefault());
+          writeJson(META, { owner: uid, base: kept?.base || null });
+        } else {
+          writeJson(META, { owner: uid, base: null });
+        }
+      }
+
+      A.onAuthStateChanged(auth, (next) => {
+        stop?.();
+        stop = null;
+        clearTimeout(timer);
+        ready = false;
+        user = next;
+        $('loginBtn').classList.toggle('hidden', !!user);
+        $('loginBtn').disabled = false;
+        $('logoutBtn').classList.toggle('hidden', !user);
+        if (!user) return status('이 기기에만 저장 중 · 로그인하면 동기화돼요');
+        switchOwner(user.uid);
+        ref = F.doc(db, 'users', user.uid, 'planner', 'main');
+        status('동기화 중…');
+        listen();
+      });
+
+      window.addEventListener('planner:saved', () => { if (user) schedule(); });
+      window.addEventListener('online', () => { if (user) { listen(); schedule(); } });
+      document.addEventListener('visibilitychange', () => {
+        if (!user) return;
+        if (document.visibilityState === 'hidden') push();
+        else if (ready) schedule();
+      });
+
+      $('loginBtn').addEventListener('click', async () => {
+        try {
+          await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+        } catch (err) {
+          console.error(err);
+          const why = {
+            'auth/unauthorized-domain': `Firebase 승인된 도메인에 ${location.hostname} 을(를) 추가해 주세요`,
+            'auth/popup-blocked': '팝업이 차단됐어요. 팝업을 허용해 주세요',
+            'auth/popup-closed-by-user': '로그인 창이 닫혔어요',
+            'auth/operation-not-allowed': 'Firebase에서 Google 로그인을 켜 주세요'
+          }[err.code];
+          status(why || `로그인 실패 (${err.code || err.message})`);
+        }
+      });
+      $('logoutBtn').addEventListener('click', async () => {
+        await push();
+        if (!same(app.getData(), meta().base) && !confirm('아직 올리지 못한 변경이 있어요. 로그아웃할까요?')) return;
+        await A.signOut(auth);
+      });
+    } catch (err) {
+      console.error(err);
+      status('이 기기에만 저장 중 · 지금은 로그인 기능을 불러올 수 없어요');
+    }
   </script>
 </body>
 </html>
