@@ -291,6 +291,13 @@
     input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
     input[type="color"]::-moz-color-swatch { border: 0; border-radius: 8px; }
 
+    .date-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+    .today-back { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+    .today-back svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .week-task { cursor: grab; -webkit-touch-callout: none; }
+    .week-task.lifted { opacity: 0.35; }
+    .cal-grid.week .day-cell.drop-target { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
     /* 화면 밖으로 밀림 방지 */
     button, input, select { touch-action: manipulation; }
     .panel, .today-layout > *, .split-2 > * { min-width: 0; }
@@ -339,7 +346,10 @@
     <header>
       <div class="title-row">
         <h1 id="appTitle" tabindex="0" title="눌러서 이름 바꾸기">나만의 플래너</h1>
-        <span class="date-label" id="selectedDateLabel"></span>
+        <div class="date-row">
+          <span class="date-label" id="selectedDateLabel"></span>
+          <button class="today-back hidden" id="todayBack" type="button" aria-label="오늘로 돌아가기" title="오늘로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        </div>
       </div>
       <div class="header-right">
       <div class="tabs" role="tablist" aria-label="메인 메뉴">
@@ -1059,6 +1069,77 @@
         });
       }
 
+      function moveToDate(from, to, id) {
+        const source = getTasks(from);
+        const idx = source.findIndex((t) => t.id === id);
+        if (from === to || idx === -1) return;
+        const [moved] = source.splice(idx, 1);
+        getTasks(to).push(moved);
+        save();
+        render();
+      }
+
+      // 마우스는 바로 끌고, 터치는 길게 눌러서 끔 (짧게 밀면 스크롤·주 넘기기)
+      function startWeekDrag(start, item, from, id) {
+        if (!start.isPrimary || start.button !== 0) return;
+        const grid = document.getElementById('calGrid');
+        const touch = start.pointerType !== 'mouse';
+        let ghost = null;
+        let over = null;
+        let timer = null;
+
+        const place = (x, y) => {
+          ghost.style.left = `${x}px`;
+          ghost.style.top = `${y}px`;
+          over?.classList.remove('drop-target');
+          over = document.elementFromPoint(x, y)?.closest('.day-cell[data-date]') || null;
+          if (over?.dataset.date === from) over = null;
+          over?.classList.add('drop-target');
+        };
+        const lift = (x, y) => {
+          grid.dataset.dragging = '1';
+          ghost = document.createElement('div');
+          ghost.className = 'drag-ghost';
+          ghost.textContent = item.textContent;
+          document.body.appendChild(ghost);
+          item.classList.add('lifted');
+          place(x, y);
+        };
+        const move = (e) => {
+          if (e.pointerId !== start.pointerId) return;
+          const far = Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 8;
+          if (!ghost) {
+            if (!far) return;
+            if (touch) return finish(); // 길게 누르기 전에 움직이면 스크롤로 봄
+            lift(e.clientX, e.clientY);
+          }
+          place(e.clientX, e.clientY);
+          if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 10);
+          else if (e.clientY < 50) window.scrollBy(0, -10);
+        };
+        const blockScroll = (e) => { if (ghost) e.preventDefault(); };
+        const finish = (e) => {
+          if (e && e.pointerId !== start.pointerId) return;
+          clearTimeout(timer);
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', finish);
+          window.removeEventListener('touchmove', blockScroll);
+          if (!ghost) return;
+          ghost.remove();
+          item.classList.remove('lifted');
+          over?.classList.remove('drop-target');
+          // 놓은 직후의 클릭과 밀기 동작은 무시
+          setTimeout(() => { delete grid.dataset.dragging; }, 50);
+          if (e.type === 'pointerup' && over) moveToDate(from, over.dataset.date, id);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+        window.addEventListener('touchmove', blockScroll, { passive: false });
+        if (touch) timer = setTimeout(() => lift(start.clientX, start.clientY), 300);
+      }
+
       function renderCalendar() {
         const sel = parseDate(state.selectedDate);
         const todayStr = fmtDate(new Date());
@@ -1146,6 +1227,7 @@
             const key = fmtDate(d);
 
             const cell = document.createElement('div');
+            cell.dataset.date = key;
             cell.className = 'day-cell' + (key === state.selectedDate ? ' selected' : '') + (key === todayStr ? ' today' : '');
 
             const numRow = document.createElement('div');
@@ -1157,6 +1239,7 @@
               const item = document.createElement('div');
               item.className = 'week-task';
               item.textContent = `${t.emoji ? t.emoji + ' ' : ''}${t.title}`;
+              item.addEventListener('pointerdown', (e) => startWeekDrag(e, item, key, t.id));
               if (t.color) item.style.borderLeft = `3px solid ${dotColor(t.color)}`;
               cell.appendChild(item);
             });
@@ -1446,6 +1529,7 @@
         renderTitle();
         markerBuilders.forEach((build) => build());
         document.getElementById('selectedDateLabel').textContent = fmtLabel(state.selectedDate);
+        document.getElementById('todayBack').classList.toggle('hidden', state.selectedDate === fmtDate(new Date()));
         document.getElementById('todayTitle').textContent = fmtLabel(state.selectedDate);
 
         document.querySelectorAll('.tabs button').forEach((btn) => {
@@ -1531,7 +1615,7 @@
         });
         grid.addEventListener('pointercancel', () => { start = null; });
         window.addEventListener('pointerup', (e) => {
-          if (!start) return;
+          if (!start || grid.dataset.dragging) { start = null; return; }
           const dx = e.clientX - start.x;
           const dy = e.clientY - start.y;
           start = null;
@@ -1545,10 +1629,16 @@
         });
         // 밀기 끝에 날짜가 눌리지 않도록 함
         grid.addEventListener('click', (e) => {
-          if (swiped) e.stopPropagation();
+          if (swiped || grid.dataset.dragging) e.stopPropagation();
           swiped = false;
         }, true);
       })();
+
+      document.getElementById('todayBack').addEventListener('click', () => {
+        state.selectedDate = fmtDate(new Date());
+        save();
+        render();
+      });
 
       document.getElementById('weeklyAddBtn').addEventListener('click', () => {
         const input = document.getElementById('weeklyInput');
