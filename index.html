@@ -272,6 +272,25 @@
       header { display: block; }
     }
 
+    .marker-popover { max-height: min(340px, 60vh); overflow-y: auto; }
+    .marker-popover.editing .marker-choice { position: relative; }
+    .marker-popover.editing .marker-choice::after { content: "×"; position: absolute; top: -1px; right: -1px; width: 14px; height: 14px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 11px; line-height: 13px; }
+    .marker-add { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .marker-add input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; }
+    .marker-add input[type="color"]:not([type="checkbox"]) { height: 34px; padding: 3px; }
+    .marker-done { color: var(--accent); }
+
+    .marker-head { display: flex; justify-content: flex-end; gap: 4px; margin: -4px -2px 4px 0; }
+    .marker-tool { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--muted); font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+    .marker-tool.active { background: var(--accent); color: #fff; }
+    .marker-tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 색 선택 칸의 테두리 제거 */
+    .marker-add input[type="color"]:not([type="checkbox"]) { -webkit-appearance: none; appearance: none; border: 0; background: var(--fill-2); cursor: pointer; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
+    input[type="color"]::-moz-color-swatch { border: 0; border-radius: 8px; }
+
     /* 화면 밖으로 밀림 방지 */
     button, input, select { touch-action: manipulation; }
     .panel, .today-layout > *, .split-2 > * { min-width: 0; }
@@ -555,7 +574,8 @@
             },
             incomeCategories: { 월급: 0, 부수입: 0, 용돈: 0, 기타: 0 }
           },
-          transactions: []
+          transactions: [],
+          markers: { emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES] }
         };
       }
 
@@ -609,6 +629,10 @@
         window.dispatchEvent(new Event('planner:saved'));
       }
 
+      const markerBuilders = [];
+      const GEAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+      const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
       function createTaskComposer(mountId, placeholder) {
         const mount = document.getElementById(mountId);
         const composer = document.createElement('div');
@@ -661,56 +685,141 @@
           });
         }
 
-        EMOJI_CHOICES.forEach((em) => {
+        let editing = false;
+        const tools = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'marker-head';
+
+        function markers() {
+          const m = state.markers || {};
+          return {
+            emojis: Array.isArray(m.emojis) ? m.emojis : [...EMOJI_CHOICES],
+            colors: Array.isArray(m.colors) ? m.colors : [...COLOR_CHOICES]
+          };
+        }
+
+        function saveMarkers(next) {
+          state.markers = next;
+          save();
+          render();
+        }
+
+        function choice(kind, value) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'marker-choice';
-          btn.dataset.kind = 'emoji';
-          btn.dataset.val = em;
-          btn.textContent = em;
+          btn.dataset.kind = kind;
+          btn.dataset.val = value;
+          if (kind === 'emoji') {
+            btn.textContent = value;
+          } else {
+            const sw = document.createElement('span');
+            sw.className = 'color-swatch';
+            sw.style.background = dotColor(value);
+            btn.appendChild(sw);
+          }
+          btn.setAttribute('aria-label', editing ? `${value} 삭제` : value);
           btn.addEventListener('click', () => {
-            selectedMarker = { emoji: em, color: '' };
+            if (editing) {
+              const m = markers();
+              const key = kind === 'emoji' ? 'emojis' : 'colors';
+              saveMarkers({ ...m, [key]: m[key].filter((v) => v !== value) });
+              return;
+            }
+            selectedMarker = kind === 'emoji' ? { emoji: value, color: '' } : { emoji: '', color: value };
             syncMarkerBtn();
             popover.classList.remove('open');
           });
-          grid.appendChild(btn);
-        });
+          return btn;
+        }
 
-        COLOR_CHOICES.forEach((hex) => {
+        function textButton(label, className, onClick) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'marker-choice';
-          btn.dataset.kind = 'color';
-          btn.dataset.val = hex;
-          const sw = document.createElement('span');
-          sw.className = 'color-swatch';
-          sw.style.background = dotColor(hex);
-          btn.appendChild(sw);
-          btn.addEventListener('click', () => {
-            selectedMarker = { emoji: '', color: hex };
-            syncMarkerBtn();
-            popover.classList.remove('open');
-          });
-          grid.appendChild(btn);
-        });
+          btn.className = className;
+          btn.textContent = label;
+          btn.addEventListener('click', onClick);
+          return btn;
+        }
 
-        const clearBtn = document.createElement('button');
-        clearBtn.type = 'button';
-        clearBtn.className = 'marker-clear';
-        clearBtn.textContent = '선택 해제';
-        clearBtn.addEventListener('click', () => {
-          selectedMarker = { emoji: '', color: '' };
+        function addEmoji(field) {
+          const text = field.value.trim();
+          const first = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(text)][0]?.segment : Array.from(text)[0];
+          if (!first || !/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(first)) return showToast('이모지를 입력해 주세요');
+          const m = markers();
+          if (m.emojis.includes(first)) return showToast('이미 있어요');
+          saveMarkers({ ...m, emojis: [...m.emojis, first] });
+        }
+
+        function buildPopover() {
+          const m = markers();
+          grid.innerHTML = '';
+          m.emojis.forEach((v) => grid.appendChild(choice('emoji', v)));
+          m.colors.forEach((v) => grid.appendChild(choice('color', v)));
+          popover.classList.toggle('editing', editing);
+          tools.innerHTML = '';
+          head.innerHTML = '';
+          if (!editing) {
+            const clear = textButton('×', 'marker-tool', () => {
+              selectedMarker = { emoji: '', color: '' };
+              syncMarkerBtn();
+              popover.classList.remove('open');
+            });
+            clear.title = '선택 해제';
+            clear.setAttribute('aria-label', '선택 해제');
+            head.appendChild(clear);
+          }
+          const gear = textButton('', 'marker-tool' + (editing ? ' active' : ''), () => { editing = !editing; buildPopover(); });
+          gear.title = editing ? '편집 끝내기' : '아이콘 편집';
+          gear.setAttribute('aria-label', gear.title);
+          gear.innerHTML = editing ? CHECK_ICON : GEAR_ICON;
+          head.appendChild(gear);
+
+          if (editing) {
+            const emojiRow = document.createElement('div');
+            emojiRow.className = 'marker-add';
+            const field = document.createElement('input');
+            field.type = 'text';
+            field.placeholder = '이모지 입력';
+            field.setAttribute('aria-label', '추가할 이모지');
+            field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) addEmoji(field); });
+            emojiRow.append(field, textButton('추가', 'btn', () => addEmoji(field)));
+
+            const colorRow = document.createElement('div');
+            colorRow.className = 'marker-add';
+            const picker = document.createElement('input');
+            picker.type = 'color';
+            picker.value = '#ffcc00';
+            picker.setAttribute('aria-label', '추가할 색');
+            colorRow.append(picker, textButton('색 추가', 'btn', () => {
+              const cur = markers();
+              if (cur.colors.includes(picker.value)) return showToast('이미 있어요');
+              saveMarkers({ ...cur, colors: [...cur.colors, picker.value] });
+            }));
+
+            tools.append(
+              emojiRow, colorRow,
+              textButton('기본값으로 되돌리기', 'marker-clear', () => saveMarkers({ emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES] }))
+            );
+          }
           syncMarkerBtn();
-          popover.classList.remove('open');
-        });
+        }
 
-        popover.append(grid, clearBtn);
+        popover.append(head, grid, tools);
+        // 창 안을 누를 때는 닫히지 않도록 함
+        popover.addEventListener('click', (e) => e.stopPropagation());
+        markerBuilders.push(buildPopover);
+        buildPopover();
 
         markerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const wasOpen = popover.classList.contains('open');
           document.querySelectorAll('.marker-popover.open').forEach((p) => p.classList.remove('open'));
-          if (!wasOpen) popover.classList.add('open');
+          if (!wasOpen) {
+            editing = false;
+            buildPopover();
+            popover.classList.add('open');
+          }
         });
 
         function submitTask() {
@@ -1335,6 +1444,7 @@
 
       function render() {
         renderTitle();
+        markerBuilders.forEach((build) => build());
         document.getElementById('selectedDateLabel').textContent = fmtLabel(state.selectedDate);
         document.getElementById('todayTitle').textContent = fmtLabel(state.selectedDate);
 
@@ -1509,7 +1619,7 @@
       render();
 
       // 동기화·백업용 창구 (기기마다 다른 화면 상태는 제외)
-      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'budget', 'transactions'];
+      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'budget', 'transactions', 'markers'];
       const pick = (src) => {
         const out = {};
         SYNC_KEYS.forEach((k) => { out[k] = src[k] ?? defaultState()[k] ?? DEFAULT_TITLE; });
