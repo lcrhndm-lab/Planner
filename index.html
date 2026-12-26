@@ -254,13 +254,22 @@
     .month-day { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
     #monthDayList:empty::before { content: "일정 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
-    .account { max-width: 1040px; margin: -40px auto 0; padding: 0 24px 40px; text-align: center; }
-    .account-status { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .account-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    header { position: relative; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .profile { position: relative; }
+    .avatar { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--fill); display: flex; align-items: center; justify-content: center; }
+    .avatar svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar img:not([hidden]) ~ svg, .avatar:has(img:not([hidden])) svg { display: none; }
+    .avatar.alert { box-shadow: 0 0 0 2px var(--danger); }
+    .account { position: absolute; right: 0; top: 44px; z-index: 45; width: 230px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18); }
+    .account-status { font-size: 12px; color: var(--muted); margin-bottom: 10px; overflow-wrap: anywhere; }
+    .account-buttons { display: flex; flex-direction: column; gap: 6px; }
     .btn:disabled { opacity: 0.5; }
     @media (max-width: 760px) {
-      .app { padding-bottom: 56px; }
-      .account { padding: 0 12px calc(100px + env(safe-area-inset-bottom)); }
+      .profile { position: absolute; right: 4px; bottom: 2px; }
+      .title-row { padding-right: 48px; }
+      header { display: block; }
     }
 
     /* 화면 밖으로 밀림 방지 */
@@ -313,10 +322,29 @@
         <h1 id="appTitle" tabindex="0" title="눌러서 이름 바꾸기">나만의 플래너</h1>
         <span class="date-label" id="selectedDateLabel"></span>
       </div>
+      <div class="header-right">
       <div class="tabs" role="tablist" aria-label="메인 메뉴">
         <button class="active" data-tab="cal" role="tab" aria-selected="true">캘린더</button>
         <button data-tab="today" role="tab" aria-selected="false">오늘 일정</button>
         <button data-tab="ledger" role="tab" aria-selected="false">가계부</button>
+      </div>
+      <div class="profile">
+        <button class="avatar" id="profileBtn" type="button" aria-label="계정과 백업" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          <img id="avatarImg" alt="" referrerpolicy="no-referrer" hidden />
+        </button>
+        <div class="account hidden" id="accountMenu">
+    <div class="account-status" id="syncStatus">이 기기에만 저장 중</div>
+    <div class="account-buttons">
+      <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
+      <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
+      <button class="btn" id="exportBtn" type="button">백업 저장</button>
+      <button class="btn" id="importBtn" type="button">백업 불러오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+  
+        </div>
+      </div>
       </div>
     </header>
 
@@ -451,17 +479,6 @@
       </div>
     </section>
   </div>
-
-  <footer class="account">
-    <div class="account-status" id="syncStatus">이 기기에만 저장 중</div>
-    <div class="account-buttons">
-      <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
-      <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
-      <button class="btn" id="exportBtn" type="button">백업 저장</button>
-      <button class="btn" id="importBtn" type="button">백업 불러오기</button>
-      <input type="file" id="importFile" accept=".json,application/json" hidden />
-    </div>
-  </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1534,7 +1551,10 @@
     const META = 'planner_sync_v1';
     const $ = (id) => document.getElementById(id);
     const app = window.planner;
-    const status = (msg) => { $('syncStatus').textContent = msg; };
+    const status = (msg) => {
+      $('syncStatus').textContent = msg;
+      $('profileBtn').classList.toggle('alert', msg.includes('실패')); // 문제가 있으면 빨간 테두리
+    };
 
     const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
     const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { console.error(err); } };
@@ -1574,6 +1594,15 @@
       if (base !== undefined && remote === undefined) return same(base, local) ? undefined : local;
       return merge(base, local, remote);
     }
+
+    // ── 프로필 메뉴 ──
+    const showMenu = (open) => {
+      $('accountMenu').classList.toggle('hidden', !open);
+      $('profileBtn').setAttribute('aria-expanded', String(open));
+    };
+    $('profileBtn').addEventListener('click', () => showMenu($('accountMenu').classList.contains('hidden')));
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.profile')) showMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(false); });
 
     // ── 백업 ──
     $('exportBtn').addEventListener('click', async () => {
@@ -1720,6 +1749,8 @@
         $('loginBtn').classList.toggle('hidden', !!user);
         $('loginBtn').disabled = false;
         $('logoutBtn').classList.toggle('hidden', !user);
+        $('avatarImg').hidden = !user?.photoURL;
+        if (user?.photoURL) $('avatarImg').src = user.photoURL;
         if (!user) return status('이 기기에만 저장 중 · 로그인하면 동기화돼요');
         switchOwner(user.uid);
         ref = F.doc(db, 'users', user.uid, 'planner', 'main');
