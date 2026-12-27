@@ -298,6 +298,9 @@
     .week-task.lifted { opacity: 0.35; }
     .cal-grid.week .day-cell.drop-target { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
+    .editable { cursor: text; flex: 1; min-width: 0; }
+    input.edit-input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; padding: 3px 8px; border-radius: 8px; }
+
     /* 화면 밖으로 밀림 방지 */
     button, input, select { touch-action: manipulation; }
     .panel, .today-layout > *, .split-2 > * { min-width: 0; }
@@ -979,6 +982,54 @@
         move(start);
       }
 
+      // 이름을 누르면 그 자리에서 수정 (Enter·바깥 누르기: 저장, Esc: 취소)
+      function makeEditable(label, find) {
+        const edit = () => {
+          const item = find();
+          if (!item) return;
+          const original = item.title;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'edit-input';
+          input.value = original;
+          input.setAttribute('aria-label', '이름 수정');
+          let done = false;
+          const finish = (keep) => {
+            if (done) return;
+            done = true;
+            const current = find(); // 그사이 동기화됐을 수 있어 다시 찾음
+            const value = input.value.trim();
+            if (keep && current && value && value !== original) {
+              current.title = value;
+              const text = label.lastChild;
+              text.textContent = text.textContent.slice(0, -original.length) + value;
+              save();
+            }
+            try { input.replaceWith(label); } catch (err) { /* 화면을 다시 그리는 중 */ }
+            // 바로 다시 그리면 방금 누른 버튼이 사라지므로 잠시 뒤에 반영
+            setTimeout(() => { if (!document.querySelector('.edit-input')) render(); }, 250);
+          };
+          input.addEventListener('blur', () => finish(true));
+          input.addEventListener('keydown', (e) => {
+            if (e.isComposing) return;
+            if (e.key === 'Enter') finish(true);
+            if (e.key === 'Escape') finish(false);
+          });
+          label.replaceWith(input);
+          input.focus();
+          input.setSelectionRange(original.length, original.length);
+        };
+        label.classList.add('editable');
+        label.tabIndex = 0;
+        label.addEventListener('click', edit);
+        label.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            edit();
+          }
+        });
+      }
+
       function renderTaskList(container, date) {
         const list = getTasks(date);
         container.innerHTML = '';
@@ -1024,6 +1075,7 @@
             render();
           });
 
+          makeEditable(label, () => getTasks(date).find((x) => x.id === t.id));
           row.append(chk, label, makeHandle(date, t.id, null, t.title), del);
           box.appendChild(row);
 
@@ -1059,6 +1111,7 @@
                 render();
               });
 
+              makeEditable(slbl, () => getTasks(date).find((x) => x.id === t.id)?.children.find((x) => x.id === c.id));
               subRow.append(schk, slbl, makeHandle(date, c.id, t.id, c.title), sdel);
               subWrap.appendChild(subRow);
             });
@@ -1284,6 +1337,7 @@
               render();
             });
 
+            makeEditable(span, () => state.weeklyTasks.find((x) => x.id === wt.id));
             row.append(chk, span, del);
             wList.appendChild(row);
           });
