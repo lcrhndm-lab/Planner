@@ -251,7 +251,9 @@
     .plan-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
 
     .cal-grid { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-    .month-day { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .month-extras { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .month-extras > * { min-width: 0; }
+    #monthlyList:empty::before { content: "할 일 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
     #monthDayList:empty::before { content: "일정 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
     header { position: relative; }
@@ -267,8 +269,8 @@
     .account-buttons { display: flex; flex-direction: column; gap: 6px; }
     .btn:disabled { opacity: 0.5; }
     @media (max-width: 760px) {
-      .profile { position: absolute; right: 4px; bottom: 2px; }
-      .title-row { padding-right: 48px; }
+      .header-icons { position: absolute; right: 4px; bottom: 2px; }
+      .title-row { padding-right: 92px; }
       header { display: block; }
     }
 
@@ -300,6 +302,40 @@
 
     .editable { cursor: text; flex: 1; min-width: 0; }
     input.edit-input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; padding: 3px 8px; border-radius: 8px; }
+
+    .header-icons { display: flex; align-items: center; gap: 8px; }
+    .plant { width: 40px; height: 40px; padding: 0; border: 0; background: none; }
+    .plant svg { width: 100%; height: 100%; overflow: visible; }
+    .plant .leaves { transform-origin: 20px 27px; animation: sway 3.2s ease-in-out infinite; }
+    @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @media (prefers-reduced-motion: reduce) { .plant .leaves { animation: none; } }
+    .spark { position: fixed; z-index: 70; pointer-events: none; font-size: 13px; line-height: 1; transform: translate(-50%, -50%); }
+
+    .parrot-wrap { position: fixed; right: 14px; bottom: 16px; z-index: 25; display: flex; align-items: flex-start; gap: 4px; pointer-events: none; }
+    .parrot { width: 52px; height: 114px; padding: 0; border: 0; background: none; pointer-events: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18)); }
+    .parrot svg { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: bob 3s ease-in-out infinite; }
+    .parrot .eye { transform-origin: 509px 100px; animation: blink 4.5s infinite; }
+    .parrot.talk svg { animation: hop 0.45s ease-in-out 2; }
+    .parrot.talk .jaw { animation: chat 0.22s ease-in-out 6; }
+    .parrot.peck svg { animation: peck 0.35s ease-in-out 3; }
+    @keyframes bob { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(3deg) translateY(-1px); } }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+    @keyframes hop { 50% { transform: translateY(-9px) rotate(-5deg); } }
+    @keyframes chat { 50% { transform: translateY(4px); } }
+    @keyframes peck { 50% { transform: rotate(-24deg); } }
+    .parrot-bubble { max-width: 190px; margin-top: -6px; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+    .parrot-bubble.show { opacity: 1; transform: none; }
+    .seed { position: fixed; left: 0; top: 0; z-index: 71; width: 9px; height: 13px; margin: -6px 0 0 -4px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #c98a3d; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); pointer-events: none; }
+    @media (max-width: 760px) {
+      .parrot-wrap { right: 18px; bottom: calc(68px + env(safe-area-inset-bottom)); }
+      .parrot { width: 40px; height: 88px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .parrot svg, .parrot .eye, .parrot .jaw { animation: none !important; } }
+
+    [data-sub].insert-before { box-shadow: 0 -2px 0 var(--accent); }
+    [data-sub].insert-after { box-shadow: 0 2px 0 var(--accent); }
+
+    .note { position: fixed; z-index: 71; pointer-events: none; font-size: 19px; font-weight: 700; line-height: 1; }
 
     /* 화면 밖으로 밀림 방지 */
     button, input, select { touch-action: manipulation; }
@@ -360,6 +396,8 @@
         <button data-tab="today" role="tab" aria-selected="false">오늘 일정</button>
         <button data-tab="ledger" role="tab" aria-selected="false">가계부</button>
       </div>
+      <div class="header-icons">
+      <button class="plant" id="plantBtn" type="button"></button>
       <div class="profile">
         <button class="avatar" id="profileBtn" type="button" aria-label="계정과 백업" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
@@ -370,12 +408,14 @@
     <div class="account-buttons">
       <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
       <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
+      <button class="btn" id="parrotToggle" type="button">앵무새 재우기</button>
       <button class="btn" id="exportBtn" type="button">백업 저장</button>
       <button class="btn" id="importBtn" type="button">백업 불러오기</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden />
     </div>
   
         </div>
+      </div>
       </div>
       </div>
     </header>
@@ -396,16 +436,27 @@
 
       <div class="cal-grid" id="calGrid"></div>
 
-      <div id="monthDay" class="month-day">
-        <strong id="monthDayTitle"></strong>
-        <div id="monthDayList" style="margin-top:6px;"></div>
+      <div id="monthExtras" class="split-2 month-extras">
+        <div>
+          <div id="monthDay">
+            <strong id="monthDayTitle"></strong>
+            <div id="monthDayList" style="margin-top:6px;"></div>
+          </div>
+          <div id="calComposerMount"></div>
+        </div>
+        <div>
+          <strong id="monthlyTitle">월간 할 일</strong>
+          <div id="monthlyList" style="margin-top:6px;"></div>
+          <div class="bottom-bar">
+            <input type="text" id="monthlyInput" placeholder="월간 할 일" />
+            <button class="btn" id="monthlyAddBtn" type="button">추가</button>
+          </div>
+        </div>
       </div>
-
-      <div id="calComposerMount"></div>
 
       <div id="weekExtras" class="split-2 hidden">
         <div class="panel">
-          <strong>오늘 일정</strong>
+          <strong id="weekDayTitle"></strong>
           <div id="weekTodayList" style="margin-top:10px;"></div>
           <div id="weekComposerMount"></div>
         </div>
@@ -512,6 +563,43 @@
     </section>
   </div>
 
+  <div class="parrot-wrap" id="parrotWrap">
+    <div class="parrot-bubble" id="parrotBubble" role="status"></div>
+    <button class="parrot" id="parrotBtn" type="button" aria-label="앵무새">
+      <svg viewBox="335 38 290 634" aria-hidden="true">
+        <defs>
+          <linearGradient id="lbBody" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="530">
+            <stop offset="0" stop-color="#4d8b4c"/><stop offset=".15" stop-color="#8d8f66"/>
+            <stop offset=".25" stop-color="#b98366"/><stop offset=".35" stop-color="#c49055"/>
+            <stop offset=".5" stop-color="#86a83c"/><stop offset=".7" stop-color="#63a33a"/><stop offset="1" stop-color="#3f8a3c"/>
+          </linearGradient>
+          <radialGradient id="lbFace" gradientUnits="userSpaceOnUse" cx="462" cy="105" r="108">
+            <stop offset="0" stop-color="#e5382b"/><stop offset=".45" stop-color="#e65a3f"/>
+            <stop offset=".75" stop-color="#dc7d5e" stop-opacity=".95"/><stop offset="1" stop-color="#c49068" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <path d="M385 478C378 540 378 600 384 636L392 664L405 654L418 668L430 650L445 640C470 600 500 560 522 520L500 470Z" fill="#479341"/>
+        <path d="M384 500C378 560 379 610 386 640L396 560ZM522 515C500 552 480 590 455 628L466 560Z" fill="#26342c"/>
+        <path d="M416 500L413 650M440 500L432 640" stroke="#3a7d38" stroke-width="5" fill="none"/>
+        <path d="M417 78C432 52 468 44 500 50C535 58 551 92 556 122C564 152 578 172 582 205C600 250 610 320 607 385C602 450 570 505 525 525C480 545 420 525 392 488C365 450 352 390 354 320C356 270 364 235 380 205C386 188 399 180 399 160C404 130 409 100 417 78Z" fill="url(#lbBody)"/>
+        <path d="M415 85C432 62 470 58 505 72C545 92 570 150 560 195C530 235 470 245 425 215C405 200 392 190 392 175C405 150 405 112 415 85Z" fill="url(#lbFace)"/>
+        <path d="M418 80C430 64 455 58 482 66C505 72 512 88 500 98C480 96 462 102 452 120C440 108 428 100 415 96Z" fill="#df3428"/>
+        <path d="M376 222C350 290 350 390 372 470L390 540C402 480 400 420 388 370C378 320 378 270 376 222Z" fill="#35682f"/>
+        <path d="M588 250C610 320 606 420 562 488C560 420 570 330 588 250Z" fill="#549636"/>
+        <g class="eye">
+          <circle cx="509" cy="100" r="11" fill="#f1d6c6"/><circle cx="509" cy="100" r="7.500" fill="#1a1210"/><circle cx="506.500" cy="97" r="2.500" fill="#fff"/>
+        </g>
+        <path class="jaw" d="M446 154Q455 184 474 160Z" fill="#c4a67e"/>
+        <path d="M431 116C438 100 462 96 474 108C483 118 481 134 475 144C467 158 462 172 459 181C452 178 446 166 443 156C434 146 430 130 431 116Z" fill="#f0ddc4"/>
+        <path d="M459 181C452 178 447 168 445 160Q455 164 464 158Z" fill="#a9a56f"/>
+        <path d="M444 112Q458 105 470 115" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
+        <path d="M335 418Q450 440 540 470Q585 486 625 512" stroke="#8a5f4c" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M372 424l-8-24M565 481l14-24M520 464l-4 24" stroke="#8a5f4c" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M436 428q6 22 1 40M452 431q9 20 6 39M522 450q8 20 4 40M538 456q10 18 9 36" stroke="#8f8986" stroke-width="10" stroke-linecap="round" fill="none"/>
+      </svg>
+    </button>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -575,6 +663,7 @@
           tasksByDate: {},
           memosByDate: {},
           weeklyTasks: [],
+          monthlyTasks: {},
           budget: {
             monthlyPlan: 1700000,
             categories: {
@@ -795,7 +884,7 @@
             field.type = 'text';
             field.placeholder = '이모지 입력';
             field.setAttribute('aria-label', '추가할 이모지');
-            field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) addEmoji(field); });
+            field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addEmoji(field); });
             emojiRow.append(field, textButton('추가', 'btn', () => addEmoji(field)));
 
             const colorRow = document.createElement('div');
@@ -845,7 +934,8 @@
 
         addBtn.addEventListener('click', submitTask);
         input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') submitTask();
+          // 한글 조합 중에 눌린 Enter는 건너뜀 (마지막 글자가 한 번 더 추가되는 것 방지)
+          if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) submitTask();
         });
 
         syncMarkerBtn();
@@ -877,6 +967,7 @@
         });
         save();
         render();
+        repeatTask(cleanTitle);
         showToast('저장됨');
       }
 
@@ -910,6 +1001,16 @@
         render();
       }
 
+      function reorder(list, id, nextTo, before) {
+        const from = list ? list.findIndex((t) => t.id === id) : -1;
+        if (from === -1 || id === nextTo) return;
+        const [moved] = list.splice(from, 1);
+        const to = list.findIndex((t) => t.id === nextTo);
+        list.splice(to === -1 ? from : to + (before ? 0 : 1), 0, moved);
+        save();
+        render();
+      }
+
       function makeHandle(date, id, parentId, title) {
         const handle = document.createElement('button');
         handle.type = 'button';
@@ -932,49 +1033,108 @@
 
         let over = null;
         let drop = null;
+        let timer = null;
+        let anchor = null; // 머무르는지 판단하는 기준 위치
+        const container = start.target.closest('.task-item').parentElement;
         const clear = () => over?.classList.remove('drag-over', 'insert-before', 'insert-after');
+        const isUpper = (el, y) => {
+          const r = el.getBoundingClientRect();
+          return y < r.top + r.height / 2;
+        };
+        const mark = (el, type, y) => {
+          clear();
+          over = el;
+          const before = isUpper(el, y);
+          drop = { type, nextTo: el.dataset.id || el.dataset.sub, before };
+          el.classList.add(before ? 'insert-before' : 'insert-after');
+        };
+        const reset = () => {
+          clearTimeout(timer);
+          timer = null;
+          anchor = null;
+        };
+        const nothing = () => {
+          clear();
+          over = null;
+          drop = null;
+          reset();
+        };
         const move = (e) => {
           if (e.pointerId !== start.pointerId) return;
-          ghost.style.left = `${e.clientX}px`;
-          ghost.style.top = `${e.clientY}px`;
-          if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 10);
-          else if (e.clientY < 40) window.scrollBy(0, -10);
+          const x = e.clientX;
+          const y = e.clientY;
+          ghost.style.left = `${x}px`;
+          ghost.style.top = `${y}px`;
+          if (y > window.innerHeight - 110) window.scrollBy(0, 10);
+          else if (y < 40) window.scrollBy(0, -10);
 
-          clear();
-          drop = null;
-          over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.task-item[data-id]') || null;
-          let label = title;
-          if (parentId) {
-            // 하위 항목: 상위 항목 상자 밖으로 끌어내면 빠짐
-            if (over?.dataset.id === parentId) {
-              over = null;
-            } else {
-              drop = { type: 'out' };
-              label = `↰ ${title}`;
-              if (over) {
-                const r = over.getBoundingClientRect();
-                const before = e.clientY < r.top + r.height / 2;
-                drop.nextTo = over.dataset.id;
-                drop.before = before;
-                over.classList.add(before ? 'insert-before' : 'insert-after');
-              }
-            }
-          } else if (over && over.dataset.id !== id) {
-            drop = { type: 'in', target: over.dataset.id };
-            over.classList.add('drag-over');
+          const hit = document.elementFromPoint(x, y);
+          let item = hit?.closest('.task-item[data-id]') || null;
+          const snapped = !item;
+          // 목록의 맨 위·맨 아래 바깥으로 조금 벗어난 경우
+          if (!item) {
+            const items = [...container.querySelectorAll('.task-item[data-id]')];
+            const first = items[0]?.getBoundingClientRect();
+            const last = items[items.length - 1]?.getBoundingClientRect();
+            if (first && y < first.top && y > first.top - 48) item = items[0];
+            else if (last && y > last.bottom && y < last.bottom + 48) item = items[items.length - 1];
           }
-          ghost.textContent = label;
+          if (!item) {
+            nothing();
+            // 하위 항목은 목록 밖 어디에 놓아도 빠짐
+            if (parentId) drop = { type: 'out' };
+            ghost.textContent = parentId ? `↰ ${title}` : title;
+            return;
+          }
+
+          if (parentId && item.dataset.id === parentId && !snapped) {
+            // 같은 상위 항목 안에서는 하위 항목끼리 순서 변경
+            reset();
+            const sub = hit?.closest('[data-sub]');
+            if (sub && sub.dataset.sub !== id) mark(sub, 'sub', y);
+            else nothing();
+            ghost.textContent = title;
+            return;
+          }
+          if (!parentId && item.dataset.id === id) {
+            nothing();
+            ghost.textContent = title;
+            return;
+          }
+
+          // 이미 하위로 넣기 상태면 같은 항목 위에 있는 동안 유지
+          if (drop?.type === 'in' && over === item) return;
+
+          mark(item, parentId ? 'out' : 'reorder', y);
+          ghost.textContent = parentId ? `↰ ${title}` : title;
+
+          if (parentId) return;
+          if (!anchor || anchor.item !== item || Math.hypot(x - anchor.x, y - anchor.y) > 6) {
+            reset();
+            anchor = { item, x, y };
+            timer = setTimeout(() => {
+              clear();
+              over = item;
+              drop = { type: 'in', nextTo: item.dataset.id };
+              item.classList.add('drag-over');
+              ghost.textContent = `↳ ${title}`;
+              navigator.vibrate?.(10);
+            }, 650);
+          }
         };
         const end = (e) => {
           if (e.pointerId !== start.pointerId) return;
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', end);
           window.removeEventListener('pointercancel', end);
+          reset();
           clear();
           ghost.remove();
           if (e.type !== 'pointerup' || !drop) return;
           if (drop.type === 'out') promoteSubtask(date, id, parentId, drop.nextTo, drop.before);
-          else moveAsSubtask(date, id, parentId, drop.target);
+          else if (drop.type === 'in') moveAsSubtask(date, id, parentId, drop.nextTo);
+          else if (drop.type === 'sub') reorder(getTasks(date).find((t) => t.id === parentId)?.children, id, drop.nextTo, drop.before);
+          else reorder(getTasks(date), id, drop.nextTo, drop.before);
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', end);
@@ -1011,7 +1171,7 @@
           };
           input.addEventListener('blur', () => finish(true));
           input.addEventListener('keydown', (e) => {
-            if (e.isComposing) return;
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter') finish(true);
             if (e.key === 'Escape') finish(false);
           });
@@ -1085,6 +1245,7 @@
             t.children.forEach((c) => {
               const subRow = document.createElement('div');
               subRow.className = 'task-row';
+              subRow.dataset.sub = c.id;
               subRow.style.marginBottom = '5px';
 
               const schk = document.createElement('input');
@@ -1193,6 +1354,73 @@
         if (touch) timer = setTimeout(() => lift(start.clientX, start.clientY), 300);
       }
 
+      // 월간 할 일은 달마다 따로 저장
+      function monthKey() {
+        return state.selectedDate.slice(0, 7);
+      }
+
+      function monthlyOf(month) {
+        return state.monthlyTasks?.[month] || [];
+      }
+
+      function setMonthly(month, list) {
+        state.monthlyTasks = { ...state.monthlyTasks, [month]: list };
+        save();
+      }
+
+      function renderMonthly() {
+        const month = monthKey();
+        document.getElementById('monthlyTitle').textContent = `${Number(month.slice(5))}월 할 일`;
+        const box = document.getElementById('monthlyList');
+        box.innerHTML = '';
+        monthlyOf(month).forEach((mt) => {
+          const row = document.createElement('div');
+          row.className = 'task-item task-row';
+
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = Boolean(mt.done);
+          chk.addEventListener('change', () => {
+            mt.done = chk.checked;
+            save();
+            render();
+          });
+
+          const span = document.createElement('span');
+          span.className = mt.done ? 'done' : '';
+          span.textContent = mt.title;
+          makeEditable(span, () => monthlyOf(month).find((x) => x.id === mt.id));
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'del-btn';
+          del.textContent = '×';
+          del.setAttribute('aria-label', '삭제');
+          del.addEventListener('click', () => {
+            setMonthly(month, monthlyOf(month).filter((x) => x.id !== mt.id));
+            render();
+          });
+
+          row.append(chk, span, del);
+          box.appendChild(row);
+        });
+      }
+
+      // 그 날짜가 속한 주의 월요일
+      function weekKey(dateStr) {
+        const d = parseDate(dateStr);
+        d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        return fmtDate(d);
+      }
+
+      // 주 정보가 없는 예전 할 일은 이번 주로 옮김
+      function assignWeeks() {
+        const old = state.weeklyTasks.filter((t) => !t.week);
+        if (!old.length) return;
+        old.forEach((t) => { t.week = weekKey(fmtDate(new Date())); });
+        save();
+      }
+
       function renderCalendar() {
         const sel = parseDate(state.selectedDate);
         const todayStr = fmtDate(new Date());
@@ -1202,7 +1430,8 @@
         const weekComposerMount = document.getElementById('weekComposerMount');
         grid.innerHTML = '';
         grid.classList.toggle('week', state.viewMode === 'week');
-        document.getElementById('monthDay').classList.toggle('hidden', state.viewMode !== 'month');
+        document.getElementById('monthExtras').classList.toggle('hidden', state.viewMode !== 'month');
+        renderMonthly();
         document.getElementById('monthDayTitle').textContent = fmtLabel(state.selectedDate);
         renderTaskList(document.getElementById('monthDayList'), state.selectedDate);
 
@@ -1305,11 +1534,13 @@
             grid.appendChild(cell);
           }
 
+          document.getElementById('weekDayTitle').textContent = fmtLabel(state.selectedDate);
           renderTaskList(document.getElementById('weekTodayList'), state.selectedDate);
 
           const wList = document.getElementById('weeklyTaskList');
           wList.innerHTML = '';
-          state.weeklyTasks.forEach((wt) => {
+          assignWeeks();
+          state.weeklyTasks.filter((wt) => wt.week === weekKey(state.selectedDate)).forEach((wt) => {
             const row = document.createElement('div');
             row.className = 'task-item task-row';
 
@@ -1542,6 +1773,172 @@
         window.scrollTo(0, y);
       }
 
+      // ── 오늘의 새싹: 오늘 일정을 끝낼수록 자람 ──
+      const LEAF = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="5.2" ry="2.8" fill="#5cc86a" transform="rotate(${r} ${x} ${y})"/>`;
+      const STEM = (top) => `<path d="M20 27V${top}" stroke="#3faa55" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+      const PLANT_STAGES = [
+        STEM(22) + LEAF(17, 22, 25) + LEAF(23, 22, -25),
+        STEM(18) + LEAF(16, 20, 28) + LEAF(24, 19, -28),
+        STEM(12) + LEAF(16, 21, 28) + LEAF(24, 19, -28) + LEAF(17, 14, 35) + LEAF(23, 13, -35),
+        STEM(12) + LEAF(15.5, 21, 25) + LEAF(24.5, 18, -30) + '<ellipse cx="20" cy="10" rx="4.6" ry="5.6" fill="#ff8fab"/><path d="M15.6 11q4.4 6 8.8 0l-1.8 4h-5.2z" fill="#3faa55"/>',
+        STEM(13) + LEAF(15.5, 22, 25) + LEAF(24.5, 20, -30) +
+          [0, 72, 144, 216, 288].map((a) => `<circle cx="20" cy="5.6" r="4.6" fill="#ff8fab" transform="rotate(${a} 20 10.6)"/>`).join('') +
+          '<circle cx="20" cy="10.6" r="3.6" fill="#ffd23f"/>'
+      ];
+      const POT = '<path d="M11 28h18l-2.2 10a2 2 0 0 1-2 1.6h-9.6a2 2 0 0 1-2-1.6z" fill="#e8966b"/>' +
+        '<rect x="9.5" y="25.5" width="21" height="4.6" rx="2.2" fill="#f2a97f"/>' +
+        '<circle cx="16.6" cy="33.2" r="1.1" fill="#4a2c20"/><circle cx="23.4" cy="33.2" r="1.1" fill="#4a2c20"/>' +
+        '<path d="M18.4 34.6q1.6 1.6 3.2 0" stroke="#4a2c20" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="14.6" cy="35" r="1.3" fill="#ff7a7a" opacity=".55"/><circle cx="25.4" cy="35" r="1.3" fill="#ff7a7a" opacity=".55"/>';
+      let plantStage = null;
+
+      function todayProgress() {
+        const all = (state.tasksByDate[fmtDate(new Date())] || []).flatMap((t) => [t, ...(t.children || [])]);
+        return { done: all.filter((t) => t.done).length, total: all.length };
+      }
+
+      function renderPlant() {
+        const { done, total } = todayProgress();
+        // 0: 새싹, 1~3: 완료 비율, 4: 모두 완료(꽃)
+        const stage = !done ? 0 : done === total ? 4 : Math.min(3, 1 + Math.floor((done / total) * 3));
+        const btn = document.getElementById('plantBtn');
+        btn.setAttribute('aria-label', total ? `오늘 일정 ${total}개 중 ${done}개 완료` : '오늘의 새싹');
+        if (stage === plantStage) return;
+        const grew = plantStage !== null && stage > plantStage;
+        plantStage = stage;
+        btn.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><g class="leaves">${PLANT_STAGES[stage]}</g>${POT}</svg>`;
+        if (grew) btn.firstChild.animate?.(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-6deg)' }, { transform: 'scale(0.95) rotate(4deg)' }, { transform: 'scale(1)' }],
+          { duration: 600, easing: 'ease-out' }
+        );
+      }
+
+      // ── 체크할 때 톡 튀는 효과 ──
+      function burst(el) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = el.getBoundingClientRect();
+        const colors = ['#ff8fab', '#ffd23f', '#5cc86a', '#64b5ff', '#c89bff'];
+        for (let i = 0; i < 9; i++) {
+          const bit = document.createElement('span');
+          bit.className = 'spark';
+          bit.textContent = i % 2 ? '♥' : '★';
+          bit.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;color:${colors[i % colors.length]}`;
+          document.body.appendChild(bit);
+          const angle = (Math.PI * 2 * i) / 9 + Math.random() * 0.4;
+          const dist = 24 + Math.random() * 18;
+          bit.animate?.(
+            [
+              { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 1 },
+              { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(1.1)`, opacity: 1, offset: 0.6 },
+              { transform: `translate(calc(-50% + ${Math.cos(angle) * dist * 1.2}px), calc(-50% + ${Math.sin(angle) * dist * 1.2 + 10}px)) scale(0.6)`, opacity: 0 }
+            ],
+            { duration: 650, easing: 'ease-out' }
+          );
+          setTimeout(() => bit.remove(), 650);
+        }
+      }
+
+      // ── 앵무새: 일정을 따라 말하고, 완료하면 씨앗을 받아먹음 ──
+      const PARROT_KEY = 'planner_parrot_off';
+      let lastPhrase = '';
+      let bubbleTimer = null;
+      let parrotOff = false;
+      try { parrotOff = localStorage.getItem(PARROT_KEY) === '1'; } catch (err) { console.error(err); }
+
+      function showParrot() {
+        document.getElementById('parrotWrap').classList.toggle('hidden', parrotOff);
+        document.getElementById('parrotToggle').textContent = parrotOff ? '앵무새 부르기' : '앵무새 재우기';
+      }
+
+      function sing(bird, motion = 'talk') {
+        clearTimeout(bubbleTimer);
+        document.getElementById('parrotBubble').classList.remove('show');
+        bird.classList.remove('talk', 'peck');
+        void bird.offsetWidth;
+        bird.classList.add(motion);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = bird.getBoundingClientRect();
+        const colors = ['#ef5350', '#ffa726', '#43b96b', '#4a90e2', '#ab7bea'];
+        ['♪', '♫', '♩', '♬', '♪'].forEach((symbol, i) => {
+          const note = document.createElement('span');
+          note.className = 'note';
+          note.textContent = symbol;
+          note.style.cssText = `left:${r.left + r.width * 0.35}px;top:${r.top + 8}px;color:${colors[i]}`;
+          document.body.appendChild(note);
+          const dx = -48 + i * 18;
+          const run = note.animate?.(
+            [
+              { transform: 'translate(-50%, 0) scale(0.5)', opacity: 0 },
+              { transform: `translate(calc(-50% + ${dx / 2}px), -28px) rotate(${i % 2 ? 14 : -14}deg) scale(1)`, opacity: 1, offset: 0.4 },
+              { transform: `translate(calc(-50% + ${dx}px), -62px) rotate(${i % 2 ? -12 : 12}deg) scale(1.1)`, opacity: 0 }
+            ],
+            { duration: 1100, delay: i * 120, easing: 'ease-out', fill: 'backwards' }
+          );
+          setTimeout(() => note.remove(), run ? 1100 + i * 120 : 0);
+        });
+      }
+
+      function parrotSay(text, motion = 'talk') {
+        if (parrotOff) return;
+        const bubble = document.getElementById('parrotBubble');
+        const bird = document.getElementById('parrotBtn');
+        bubble.textContent = text;
+        bubble.classList.add('show');
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 2200);
+        bird.classList.remove('talk', 'peck');
+        void bird.offsetWidth; // 같은 동작을 다시 시작
+        bird.classList.add(motion);
+      }
+
+      // 긴 일정은 마지막 단어만, 띄어쓰기 없이 길면 끝의 네 글자만
+      function lastWord(title) {
+        const text = title.trim();
+        const last = Array.from(text).length > 6 ? text.split(/\s+/).pop() : text;
+        const chars = Array.from(last);
+        return (chars.length > 8 ? chars.slice(-4) : chars).join('');
+      }
+
+      function repeatTask(title) {
+        lastPhrase = lastWord(title);
+        parrotSay(`${lastPhrase}! ${lastPhrase}!`);
+      }
+
+      function feedParrot(from) {
+        if (parrotOff) return;
+        const bird = document.getElementById('parrotBtn');
+        const a = from.getBoundingClientRect();
+        const b = bird.getBoundingClientRect();
+        // 다 먹으면 음표나, 방금 끝낸 일정의 마지막 말 중 하나를 랜덤으로
+        const label = from.parentElement.querySelector('span, .edit-input');
+        const title = (label?.textContent || '').replace(/^↳\s*/, '').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
+        const word = lastWord(title);
+        const eat = () => {
+          if (word && Math.random() < 0.5) parrotSay(`${word}!`, 'peck');
+          else sing(bird, 'peck');
+        };
+        const seed = document.createElement('span');
+        seed.className = 'seed';
+        document.body.appendChild(seed);
+        const x1 = a.left + a.width / 2;
+        const y1 = a.top + a.height / 2;
+        const x2 = b.left + b.width * 0.42;
+        const y2 = b.top + b.height * 0.22;
+        if (!seed.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          seed.remove();
+          return eat();
+        }
+        seed.animate(
+          [
+            { transform: `translate(${x1}px, ${y1}px) rotate(0deg)` },
+            { transform: `translate(${(x1 + x2) / 2}px, ${Math.min(y1, y2) - 60}px) rotate(200deg)`, offset: 0.5 },
+            { transform: `translate(${x2}px, ${y2}px) rotate(400deg)` }
+          ],
+          { duration: 700, easing: 'ease-in-out' }
+        );
+        setTimeout(() => { seed.remove(); eat(); }, 700);
+      }
+
       function renderTitle() {
         const title = state.title || DEFAULT_TITLE;
         const h1 = document.getElementById('appTitle');
@@ -1570,7 +1967,7 @@
         };
         input.addEventListener('blur', () => finish(true));
         input.addEventListener('keydown', (e) => {
-          if (e.isComposing) return;
+          if (e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter') finish(true);
           if (e.key === 'Escape') finish(false);
         });
@@ -1581,6 +1978,7 @@
 
       function render() {
         renderTitle();
+        renderPlant();
         markerBuilders.forEach((build) => build());
         document.getElementById('selectedDateLabel').textContent = fmtLabel(state.selectedDate);
         document.getElementById('todayBack').classList.toggle('hidden', state.selectedDate === fmtDate(new Date()));
@@ -1694,10 +2092,50 @@
         render();
       });
 
+      function addMonthly() {
+        const input = document.getElementById('monthlyInput');
+        const title = input.value.trim();
+        if (!title) return;
+        setMonthly(monthKey(), [...monthlyOf(monthKey()), { id: uid(), title, done: false }]);
+        repeatTask(title);
+        input.value = '';
+        render();
+      }
+      document.getElementById('monthlyAddBtn').addEventListener('click', addMonthly);
+      document.getElementById('monthlyInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addMonthly();
+      });
+
+      // 화면이 다시 그려지기 전에 위치를 읽도록 캡처 단계에서 처리
+      document.addEventListener('change', (e) => {
+        if (e.target.type === 'checkbox' && e.target.checked) {
+          burst(e.target);
+          feedParrot(e.target);
+        }
+      }, true);
+      document.getElementById('plantBtn').addEventListener('click', () => {
+        const { done, total } = todayProgress();
+        showToast(!total ? '오늘 일정을 적어 주세요 🌱' : done === total ? '꽃이 피었어요 🌸' : `${total - done}개 더 하면 꽃이 펴요 🌱`);
+      });
+      // 날짜가 바뀐 뒤 다시 열면 새싹을 새로 시작
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') render();
+      });
+
+      document.getElementById('parrotToggle').addEventListener('click', () => {
+        parrotOff = !parrotOff;
+        try { localStorage.setItem(PARROT_KEY, parrotOff ? '1' : '0'); } catch (err) { console.error(err); }
+        showParrot();
+      });
+      // 누르면 음표가 퐁퐁 나옴
+      document.getElementById('parrotBtn').addEventListener('click', (e) => sing(e.currentTarget));
+      showParrot();
+
       document.getElementById('weeklyAddBtn').addEventListener('click', () => {
         const input = document.getElementById('weeklyInput');
         if (!input.value.trim()) return;
-        state.weeklyTasks.push({ id: uid(), title: input.value.trim(), done: false });
+        repeatTask(input.value);
+        state.weeklyTasks.push({ id: uid(), title: input.value.trim(), done: false, week: weekKey(state.selectedDate) });
         input.value = '';
         save();
         render();
@@ -1763,12 +2201,13 @@
       render();
 
       // 동기화·백업용 창구 (기기마다 다른 화면 상태는 제외)
-      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'budget', 'transactions', 'markers'];
+      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers'];
       const pick = (src) => {
         const out = {};
         SYNC_KEYS.forEach((k) => { out[k] = src[k] ?? defaultState()[k] ?? DEFAULT_TITLE; });
         const data = JSON.parse(JSON.stringify(out));
         Object.keys(data.tasksByDate).forEach((d) => { if (!data.tasksByDate[d].length) delete data.tasksByDate[d]; });
+        Object.keys(data.monthlyTasks).forEach((m) => { if (!data.monthlyTasks[m].length) delete data.monthlyTasks[m]; });
         Object.keys(data.memosByDate).forEach((d) => { if (!data.memosByDate[d]) delete data.memosByDate[d]; });
         return data;
       };
