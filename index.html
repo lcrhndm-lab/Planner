@@ -61,19 +61,21 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      position: relative;
+      min-height: 100vh;
     }
 
     .app { max-width: 1040px; margin: 0 auto; padding: 36px 24px 64px; display: flex; flex-direction: column; gap: 16px; }
 
-    header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 4px; }
+    header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 4px; position: relative; }
     .title-row { display: flex; flex-direction: column-reverse; gap: 2px; }
-    h1 { margin: 0; font-size: 27px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+    h1 { margin: 0; font-size: 27px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere; }
     .date-label { font-size: 12px; color: var(--muted); font-weight: 600; }
 
     strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
     td strong { font-size: inherit; }
 
-    button { font-family: inherit; letter-spacing: inherit; color: var(--text); cursor: pointer; }
+    button { font-family: inherit; letter-spacing: inherit; color: var(--text); cursor: pointer; touch-action: manipulation; }
     button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
 
     /* 세그먼트 컨트롤 */
@@ -84,7 +86,7 @@
     }
     .tabs button.active, .segmented button.active { background: var(--seg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
 
-    .panel { background: var(--surface); border-radius: 20px; padding: 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 32px rgba(0, 0, 0, 0.04); }
+    .panel { background: var(--surface); border-radius: 20px; padding: 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 32px rgba(0, 0, 0, 0.04); min-width: 0; }
 
     /* 캘린더 */
     .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -93,7 +95,7 @@
     .nav-btn { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--accent); font-size: 19px; line-height: 1; padding: 0 0 3px; }
     .nav-btn:hover { background: var(--fill); }
 
-    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
     .dow { padding: 0 0 8px; font-size: 12px; font-weight: 600; text-align: center; color: var(--muted); }
     .day-cell {
       min-height: 68px; padding: 8px 2px; border-top: 1px solid var(--line);
@@ -112,16 +114,20 @@
     .cal-grid.week .dow { display: none; }
     .cal-grid.week .day-cell { min-height: 150px; padding: 8px 6px; border: 0; border-radius: 16px; background: var(--fill-2); align-items: stretch; }
     .cal-grid.week .day-num { align-self: center; padding: 0 10px; font-size: 14px; }
-    .week-task { font-size: 12px; font-weight: 500; padding: 5px 7px; border-radius: 8px; background: var(--surface); word-break: break-word; }
+    .week-task { font-size: 12px; font-weight: 500; padding: 5px 7px; border-radius: 8px; background: var(--surface); word-break: break-word; cursor: grab; -webkit-touch-callout: none; }
+    .week-task.lifted { opacity: 0.35; }
+    .cal-grid.week .day-cell.drop-target { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
     .split-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; margin-top: 24px; }
     .split-2 .panel { padding: 0; box-shadow: none; border-radius: 0; background: none; }
     .today-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: start; }
+    .today-layout > *, .split-2 > * { min-width: 0; }
 
     /* 할 일 목록 */
     .task-item { border-bottom: 1px solid var(--line); padding: 9px 2px; }
     .task-item.drag-over { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 12px; }
     .task-row { display: flex; align-items: center; gap: 12px; }
+    .task-row > span, .week-task, .tx td { overflow-wrap: anywhere; }
     .task-row > span { min-width: 0; word-break: break-word; }
     .task-row .dot { margin-right: 8px; vertical-align: 1px; }
     .subtasks { margin: 10px 0 0 34px; display: flex; flex-direction: column; gap: 8px; }
@@ -130,6 +136,8 @@
       content: "일정 없음"; display: block; padding: 22px 0; text-align: center; color: var(--muted); font-size: 14px;
     }
     #weeklyTaskList:empty::before { content: "할 일 없음"; }
+    #monthlyList:empty::before { content: "할 일 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
+    #monthDayList:empty::before { content: "일정 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
     input[type="checkbox"] {
       appearance: none; -webkit-appearance: none; width: 19px; height: 19px; flex: 0 0 19px; margin: 0;
@@ -137,13 +145,13 @@
     }
     input[type="checkbox"]:checked { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
 
-    .del-btn { margin-left: auto; flex: 0 0 26px; width: 26px; height: 26px; padding: 0 0 2px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+    .del-btn { margin-left: auto; flex: 0 0 26px; width: 26px; height: 26px; padding: 0 0 2px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; align-self: center; }
     .del-btn:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 
     /* 입력 */
     input:not([type="checkbox"]), select, textarea {
       font-family: inherit; font-size: 14px; color: var(--text); background: var(--fill-2);
-      border: 1px solid transparent; border-radius: 12px; padding: 8px 12px; outline: none; min-width: 0;
+      border: 1px solid transparent; border-radius: 12px; padding: 8px 12px; outline: none; min-width: 0; touch-action: manipulation;
     }
     input:focus:not([type="checkbox"]), select:focus, textarea:focus { border-color: var(--accent); }
     textarea { display: block; width: 100%; min-height: 160px; resize: none; overflow: hidden; border-radius: 16px; line-height: 1.6; }
@@ -151,22 +159,36 @@
     .btn { border: 0; border-radius: 999px; padding: 7px 13px; font-size: 15px; font-weight: 600; background: var(--fill); color: var(--accent); white-space: nowrap; transition: transform 0.1s ease; }
     .btn:active { transform: scale(0.96); }
     .btn.primary { background: var(--accent); color: #fff; }
+    .btn:disabled { opacity: 0.5; }
 
     .composer { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 18px; }
-    .composer input[type="text"] { flex: 1; border-radius: 999px; padding-left: 18px; }
+    .composer input[type="text"] { flex: 1; width: 0; border-radius: 999px; padding-left: 18px; }
     .marker-btn { width: 36px; height: 36px; flex: 0 0 36px; border: 0; border-radius: 50%; background: var(--fill-2); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; padding: 0; }
     .marker-dot-preview { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
     .marker-popover {
       display: none; position: absolute; left: 0; bottom: 52px; z-index: 30; width: 258px; padding: 12px; border-radius: 22px;
       background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
       border: 1px solid var(--line); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+      max-height: min(340px, 60vh); overflow-y: auto;
     }
     .marker-popover.open { display: block; }
     .marker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
     .marker-choice { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; padding: 0; }
     .marker-choice:hover, .marker-choice.selected { background: var(--fill); }
+    .marker-popover.editing .marker-choice { position: relative; }
+    .marker-popover.editing .marker-choice::after { content: "×"; position: absolute; top: -1px; right: -1px; width: 14px; height: 14px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 11px; line-height: 13px; }
     .color-swatch { width: 22px; height: 22px; border-radius: 50%; display: inline-block; }
     .marker-clear { margin-top: 8px; width: 100%; border: 0; border-radius: 999px; padding: 7px; background: var(--fill-2); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .marker-add { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .marker-add input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; }
+    .marker-add input[type="color"]:not([type="checkbox"]) { height: 34px; padding: 3px; -webkit-appearance: none; appearance: none; border: 0; background: var(--fill-2); cursor: pointer; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
+    input[type="color"]::-moz-color-swatch { border: 0; border-radius: 8px; }
+    .marker-head { display: flex; justify-content: flex-end; gap: 4px; margin: -4px -2px 4px 0; }
+    .marker-tool { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--muted); font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+    .marker-tool.active { background: var(--accent); color: #fff; }
+    .marker-tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
     .bottom-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
     .bottom-bar input[type="text"] { flex: 1; min-width: 160px; }
@@ -174,52 +196,29 @@
     /* 가계부 */
     .ledger-stack { display: flex; flex-direction: column; gap: 16px; }
     .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #planToggle button { padding: 4px 12px; font-size: 12px; }
     .table-wrap { overflow-x: auto; margin-top: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     th, td { padding: 10px 6px; text-align: left; border-bottom: 1px solid var(--line); }
     th { font-size: 12px; font-weight: 600; color: var(--muted); padding-block: 8px; }
     tbody tr:last-child td { border-bottom: 0; }
     .plan th:not(:first-child), .plan td:not(:first-child) { text-align: right; }
+    .plan td:first-child { white-space: normal; overflow-wrap: anywhere; }
     .tx-income { color: var(--ok); font-weight: 600; }
     .tx-expense { color: var(--text); font-weight: 600; }
+    .tx-empty { padding: 26px 0 10px; text-align: center; color: var(--muted); font-size: 13px; }
+    .plan-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
 
     .settings-box { display: none; margin-top: 14px; padding: 16px; border-radius: 18px; background: var(--fill-2); }
     .settings-box.open { display: block; }
-    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .settings-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
+    .settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+    .settings-row input:not([type="checkbox"]) { width: 100%; }
+    .add-cat { justify-self: start; }
+    .settings-total { font-size: 13px; font-weight: 700; }
     .settings-box input:not([type="checkbox"]) { background: var(--surface); }
 
-    .toast {
-      position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); z-index: 50; padding: 10px 20px; border-radius: 999px;
-      background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14); font-size: 14px; font-weight: 600;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    .hidden { display: none !important; }
-
-    @media (max-width: 760px) {
-      .app { padding: 20px 14px calc(100px + env(safe-area-inset-bottom)); gap: 16px; }
-      h1 { font-size: 24px; }
-      .panel { padding: 14px; border-radius: 18px; }
-      .split-2, .today-layout { grid-template-columns: 1fr; }
-      .tabs {
-        position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40; padding: 5px;
-        background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
-        border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
-      }
-      .tabs button { flex: 1; padding: 9px 0; }
-      .tabs button.active { background: var(--fill); box-shadow: none; color: var(--accent); }
-      .day-cell { min-height: 52px; padding: 5px 0; }
-      .cal-grid.week { grid-template-columns: 1fr; }
-      .cal-grid.week .day-cell { min-height: 0; }
-      .cal-grid.week .day-num { align-self: flex-start; }
-      .week-task { font-size: 13px; }
-      table { font-size: 12px; }
-      th, td { padding: 11px 3px; }
-      th { font-size: 11px; }
-    }
-    /* 필터 드롭다운 */
     select.filter {
       -webkit-appearance: none; appearance: none; font-size: 12px; font-weight: 500; color: var(--muted);
       padding: 6px 26px 6px 12px; border-radius: 999px; cursor: pointer;
@@ -230,34 +229,17 @@
     /* 끌어서 옮기기 */
     .drag-handle { margin-left: auto; flex: 0 0 28px; height: 30px; border: 0; background: none; color: var(--faint); font-size: 20px; padding: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .task-row .drag-handle + .del-btn { margin-left: 0; }
-    .drag-ghost { position: fixed; z-index: 60; border-radius: 999px; font-size: 14px; font-weight: 600; }
-    .drag-ghost { pointer-events: none; transform: translate(-85%, -130%); max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 9px 16px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); }
+    .drag-ghost { position: fixed; z-index: 60; border-radius: 999px; font-size: 14px; font-weight: 600; pointer-events: none; transform: translate(-85%, -130%); max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 9px 16px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); }
+    .task-item.insert-before, [data-sub].insert-before { box-shadow: 0 -2px 0 var(--accent); }
+    .task-item.insert-after, [data-sub].insert-after { box-shadow: 0 2px 0 var(--accent); }
 
-    .task-item.insert-before { box-shadow: 0 -2px 0 var(--accent); }
-    .task-item.insert-after { box-shadow: 0 2px 0 var(--accent); }
-
-    h1 { cursor: pointer; overflow-wrap: anywhere; }
     input.title-input:not([type="checkbox"]) { font-size: 22px; font-weight: 700; padding: 2px 10px; width: 100%; max-width: 320px; }
-    .head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    #planToggle button { padding: 4px 12px; font-size: 12px; }
-    .plan td:first-child { white-space: normal; overflow-wrap: anywhere; }
-    .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
-    .settings-row input:not([type="checkbox"]) { width: 100%; }
-    .add-cat { justify-self: start; }
-    .settings-total { font-size: 13px; font-weight: 700; }
 
-    .tx-empty { padding: 26px 0 10px; text-align: center; color: var(--muted); font-size: 13px; }
-    .plan-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
-
-    .cal-grid { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
     .month-extras { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
     .month-extras > * { min-width: 0; }
-    #monthlyList:empty::before { content: "할 일 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
-    #monthDayList:empty::before { content: "일정 없음"; display: block; padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
-    header { position: relative; }
     .header-right { display: flex; align-items: center; gap: 12px; }
+    .header-icons { display: flex; align-items: center; gap: 8px; }
     .profile { position: relative; }
     .avatar { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--fill); display: flex; align-items: center; justify-content: center; }
     .avatar svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
@@ -267,55 +249,29 @@
     .account { position: absolute; right: 0; top: 44px; z-index: 45; width: 230px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18); }
     .account-status { font-size: 12px; color: var(--muted); margin-bottom: 10px; overflow-wrap: anywhere; }
     .account-buttons { display: flex; flex-direction: column; gap: 6px; }
-    .btn:disabled { opacity: 0.5; }
-    @media (max-width: 760px) {
-      .header-icons { position: absolute; right: 4px; bottom: 2px; }
-      .title-row { padding-right: 92px; }
-      header { display: block; }
-    }
-
-    .marker-popover { max-height: min(340px, 60vh); overflow-y: auto; }
-    .marker-popover.editing .marker-choice { position: relative; }
-    .marker-popover.editing .marker-choice::after { content: "×"; position: absolute; top: -1px; right: -1px; width: 14px; height: 14px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 11px; line-height: 13px; }
-    .marker-add { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
-    .marker-add input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; }
-    .marker-add input[type="color"]:not([type="checkbox"]) { height: 34px; padding: 3px; }
-    .marker-done { color: var(--accent); }
-
-    .marker-head { display: flex; justify-content: flex-end; gap: 4px; margin: -4px -2px 4px 0; }
-    .marker-tool { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--muted); font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-    .marker-tool.active { background: var(--accent); color: #fff; }
-    .marker-tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-    /* 색 선택 칸의 테두리 제거 */
-    .marker-add input[type="color"]:not([type="checkbox"]) { -webkit-appearance: none; appearance: none; border: 0; background: var(--fill-2); cursor: pointer; }
-    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
-    input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
-    input[type="color"]::-moz-color-swatch { border: 0; border-radius: 8px; }
 
     .date-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
     .today-back { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
     .today-back svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-    .week-task { cursor: grab; -webkit-touch-callout: none; }
-    .week-task.lifted { opacity: 0.35; }
-    .cal-grid.week .day-cell.drop-target { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
     .editable { cursor: text; flex: 1; min-width: 0; }
     input.edit-input:not([type="checkbox"]) { flex: 1; width: 0; min-width: 0; padding: 3px 8px; border-radius: 8px; }
 
-    .header-icons { display: flex; align-items: center; gap: 8px; }
-    .plant { width: 40px; height: 40px; padding: 0; border: 0; background: none; }
+    /* 오늘의 새싹 / 꽃 (클리핑 방지) */
+    .plant { width: 40px; height: 40px; padding: 0; border: 0; background: none; overflow: visible; }
     .plant svg { width: 100%; height: 100%; overflow: visible; }
-    .plant .leaves { transform-origin: 20px 27px; animation: sway 3.2s ease-in-out infinite; }
+    .plant .leaves { transform-origin: 20px 27px; transform-box: fill-box; animation: sway 3.2s ease-in-out infinite; }
     @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
     @media (prefers-reduced-motion: reduce) { .plant .leaves { animation: none; } }
     .spark { position: fixed; z-index: 70; pointer-events: none; font-size: 13px; line-height: 1; transform: translate(-50%, -50%); }
 
-    body { position: relative; min-height: 100vh; }
+    /* 앵무새 (~2/3 축소) */
     .parrot-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 25; }
-    .parrot-wrap { position: absolute; left: 0; top: 0; width: 52px; }
+    .parrot-wrap { position: absolute; left: 0; top: 0; width: 35px; }
     body:has(.drag-ghost) .parrot { pointer-events: none; }
-    .parrot { width: 52px; height: 114px; padding: 0; border: 0; background: none; pointer-events: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18)); }
+    .parrot { width: 35px; height: 76px; padding: 0; border: 0; background: none; pointer-events: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18)); position: relative; z-index: 1; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .parrot.dragging { cursor: grabbing; }
+    .parrot-layer.holding { z-index: 60; }
     .parrot svg { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 78%; animation: breathe 2.8s ease-in-out infinite; }
     .parrot .wing, .parrot .scratch { display: none; }
     .parrot .eye { transform-origin: 509px 100px; animation: blink 4.5s infinite; }
@@ -327,17 +283,12 @@
     @keyframes rbStop { 0%, 100% { stop-color: #ff5a5f; } 17% { stop-color: #ffa62b; } 33% { stop-color: #ffe14d; } 50% { stop-color: #4cd964; } 67% { stop-color: #3d9bff; } 83% { stop-color: #9b6bff; } }
     @keyframes rbFill { 0%, 100% { fill: #ff5a5f; } 17% { fill: #ffa62b; } 33% { fill: #ffe14d; } 50% { fill: #4cd964; } 67% { fill: #3d9bff; } 83% { fill: #9b6bff; } }
     @keyframes rbLine { 0%, 100% { stroke: #ff5a5f; } 17% { stroke: #ffa62b; } 33% { stroke: #ffe14d; } 50% { stroke: #4cd964; } 67% { stroke: #3d9bff; } 83% { stroke: #9b6bff; } }
-    .parrot { position: relative; z-index: 1; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    .parrot.dragging { cursor: grabbing; }
-    .parrot-layer.holding { z-index: 60; }
     .aura { position: absolute; inset: 0; pointer-events: none; }
-    /* 불: 몸 뒤에서 이글거리는 불꽃 */
     .flame { position: absolute; bottom: 18%; width: 64%; height: 62%; margin-left: -32%; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; transform-origin: 50% 90%; filter: blur(1px); clip-path: polygon(50% 0, 66% 26%, 80% 20%, 84% 46%, 100% 66%, 88% 92%, 50% 100%, 12% 92%, 0 66%, 16% 46%, 20% 22%, 36% 30%);
       background: radial-gradient(ellipse at 50% 78%, #fff6a8 0 14%, #ffc31f 34%, #ff6a13 62%, rgba(255, 45, 0, 0) 74%); animation: flame 0.55s ease-in-out infinite alternate; }
     @keyframes flame { 0% { transform: scale(0.85, 0.8) skewX(-7deg); opacity: 0.75; } 50% { transform: scale(1.08, 1.16) skewX(3deg); opacity: 1; } 100% { transform: scale(0.92, 1.34) skewX(8deg); opacity: 0.8; } }
     .parrot-wrap.fx-fire .parrot { animation: heat 0.5s ease-in-out infinite alternate; }
     @keyframes heat { from { filter: drop-shadow(0 0 3px #ff8a00) saturate(1.15); } to { filter: drop-shadow(0 0 9px #ff3d00) saturate(1.35) brightness(1.08); } }
-    /* 전구: 환하게 빛남 */
     .halo, .rays { position: absolute; left: 50%; top: 40%; border-radius: 50%; transform: translate(-50%, -50%); }
     .halo { width: 130px; height: 130px; background: radial-gradient(circle, rgba(255, 250, 200, 0.95) 0 18%, rgba(255, 214, 10, 0.55) 42%, rgba(255, 214, 10, 0) 70%); animation: halo 1.6s ease-in-out infinite; }
     .rays { width: 150px; height: 150px; background: repeating-conic-gradient(rgba(255, 204, 0, 0.55) 0 7deg, transparent 7deg 30deg); -webkit-mask: radial-gradient(circle, transparent 34%, #000 42%, transparent 70%); mask: radial-gradient(circle, transparent 34%, #000 42%, transparent 70%); animation: rays 9s linear infinite; }
@@ -377,33 +328,44 @@
     .parrot-wrap.near-left .parrot-bubble { right: auto; left: 80%; border-radius: 16px 16px 16px 4px; }
     .parrot-bubble.show { opacity: 1; transform: none; }
     .seed { position: fixed; left: 0; top: 0; z-index: 71; width: 9px; height: 13px; margin: -6px 0 0 -4px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #c98a3d; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); pointer-events: none; }
-    @media (max-width: 760px) {
-      .parrot-wrap { width: 40px; }
-      .parrot { width: 40px; height: 88px; }
-    }
-    @media (prefers-reduced-motion: reduce) { .parrot svg, .parrot .eye, .parrot .jaw { animation: none !important; } }
-
-    [data-sub].insert-before { box-shadow: 0 -2px 0 var(--accent); }
-    [data-sub].insert-after { box-shadow: 0 2px 0 var(--accent); }
-
     .note { position: fixed; z-index: 71; pointer-events: none; font-size: 19px; font-weight: 700; line-height: 1; }
 
-    /* 화면 밖으로 밀림 방지 */
-    button, input, select { touch-action: manipulation; }
-    .panel, .today-layout > *, .split-2 > * { min-width: 0; }
-    .task-row > span, .week-task, .tx td { overflow-wrap: anywhere; }
-    .composer input[type="text"] { width: 0; }
-    .task-row .del-btn { align-self: center; }
+    .toast {
+      position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); z-index: 50; padding: 10px 20px; border-radius: 999px;
+      background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14); font-size: 14px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .hidden { display: none !important; }
 
     @media (max-width: 760px) {
-      .app { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); }
+      .app { padding: calc(16px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-left)) calc(100px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-right)); gap: 16px; }
+      h1 { font-size: 24px; }
+      .panel { padding: 14px; border-radius: 18px; }
       .split-2, .today-layout { grid-template-columns: minmax(0, 1fr); }
+      .tabs {
+        position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40; padding: 5px;
+        background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+        border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+      }
+      .tabs button { flex: 1; padding: 9px 0; }
+      .tabs button.active { background: var(--fill); box-shadow: none; color: var(--accent); }
+      .day-cell { min-height: 52px; padding: 5px 0; }
+      .cal-grid.week { grid-template-columns: 1fr; }
+      .cal-grid.week .day-cell { min-height: 0; }
+      .cal-grid.week .day-num { align-self: flex-start; }
+      .week-task { font-size: 13px; }
+      table { font-size: 12px; }
+      th, td { padding: 11px 3px; }
+      th { font-size: 11px; }
+      .header-icons { position: absolute; right: 4px; bottom: 2px; }
+      .title-row { padding-right: 92px; }
+      header { display: block; }
       .toast { top: calc(12px + env(safe-area-inset-top)); white-space: nowrap; }
-
       .cal-head { flex-wrap: nowrap; flex-direction: column; align-items: stretch; }
       .cal-title-btn { flex: 1; text-align: left; font-size: 20px; }
       .segmented button { flex: 1; }
-
       .tx, .tx tbody { display: block; }
       .tx { white-space: normal; font-size: 13px; }
       .tx thead { display: none; }
@@ -419,16 +381,20 @@
       .tx td:nth-child(4) { grid-area: 1 / 1 / 2 / 4; }
       .tx td:nth-child(5) { grid-area: 1 / 4 / 3 / 5; }
       .tx td:nth-child(6) { grid-area: 1 / 5 / 3 / 6; }
-
       .tx-form { display: grid; grid-template-columns: 60px 80px minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
       .tx-form select, .tx-form input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 8px 7px; font-size: 13px; }
       .tx-form input[type="text"] { min-width: 0; }
       .tx-form #txAmount { width: 100%; }
       #txAddBtn { grid-column: 1 / -1; padding: 10px; margin-top: 3px; }
       .panel-head select { max-width: 100%; }
+      .parrot-wrap { width: 27px; }
+      .parrot { width: 27px; height: 59px; }
     }
 
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+      .parrot svg, .parrot .eye, .parrot .jaw { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -442,32 +408,31 @@
         </div>
       </div>
       <div class="header-right">
-      <div class="tabs" role="tablist" aria-label="메인 메뉴">
-        <button class="active" data-tab="cal" role="tab" aria-selected="true">캘린더</button>
-        <button data-tab="today" role="tab" aria-selected="false">오늘 일정</button>
-        <button data-tab="ledger" role="tab" aria-selected="false">가계부</button>
-      </div>
-      <div class="header-icons">
-      <button class="plant" id="plantBtn" type="button"></button>
-      <div class="profile">
-        <button class="avatar" id="profileBtn" type="button" aria-label="계정과 백업" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-          <img id="avatarImg" alt="" referrerpolicy="no-referrer" hidden />
-        </button>
-        <div class="account hidden" id="accountMenu">
-    <div class="account-status" id="syncStatus">이 기기에만 저장 중</div>
-    <div class="account-buttons">
-      <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
-      <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
-      <button class="btn" id="parrotToggle" type="button">앵무새 재우기</button>
-      <button class="btn" id="exportBtn" type="button">백업 저장</button>
-      <button class="btn" id="importBtn" type="button">백업 불러오기</button>
-      <input type="file" id="importFile" accept=".json,application/json" hidden />
-    </div>
-  
+        <div class="tabs" role="tablist" aria-label="메인 메뉴">
+          <button class="active" data-tab="cal" role="tab" aria-selected="true">캘린더</button>
+          <button data-tab="today" role="tab" aria-selected="false">오늘 일정</button>
+          <button data-tab="ledger" role="tab" aria-selected="false">가계부</button>
         </div>
-      </div>
-      </div>
+        <div class="header-icons">
+          <button class="plant" id="plantBtn" type="button"></button>
+          <div class="profile">
+            <button class="avatar" id="profileBtn" type="button" aria-label="계정과 백업" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+              <img id="avatarImg" alt="" referrerpolicy="no-referrer" hidden />
+            </button>
+            <div class="account hidden" id="accountMenu">
+              <div class="account-status" id="syncStatus">이 기기에만 저장 중</div>
+              <div class="account-buttons">
+                <button class="btn primary" id="loginBtn" type="button" disabled>Google로 로그인</button>
+                <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
+                <button class="btn" id="parrotToggle" type="button">앵무새 재우기</button>
+                <button class="btn" id="exportBtn" type="button">백업 저장</button>
+                <button class="btn" id="importBtn" type="button">백업 불러오기</button>
+                <input type="file" id="importFile" accept=".json,application/json" hidden />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -520,8 +485,7 @@
           </div>
         </div>
       </div>
-
-          </section>
+    </section>
 
     <!-- 2. 오늘 일정 -->
     <section class="panel hidden" id="tab-today">
@@ -544,9 +508,9 @@
         <div class="panel-head">
           <strong id="planTitle">소비 계획</strong>
           <div class="segmented" id="planToggle">
-              <button class="active" type="button" data-plan="expense">소비</button>
-              <button type="button" data-plan="income">수입</button>
-            </div>
+            <button class="active" type="button" data-plan="expense">소비</button>
+            <button type="button" data-plan="income">수입</button>
+          </div>
         </div>
 
         <div class="table-wrap"><table class="plan">
@@ -615,53 +579,57 @@
   </div>
 
   <div class="parrot-layer" id="parrotLayer">
-  <div class="parrot-wrap" id="parrotWrap">
-    <div class="parrot-bubble" id="parrotBubble" role="status"></div>
-    <div class="aura" id="parrotAura" aria-hidden="true"></div>
-    <button class="parrot" id="parrotBtn" type="button" aria-label="앵무새">
-      <svg viewBox="335 38 290 634" aria-hidden="true">
-        <defs>
-          <linearGradient id="lbBody" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="530">
-            <stop class="rbS" offset="0" style="stop-color:var(--p1,#4d8b4c);animation-delay:-0.00s"/><stop class="rbS" offset=".15" style="stop-color:var(--m1,#8d8f66);animation-delay:-0.45s"/>
-            <stop class="rbS" offset=".25" style="stop-color:var(--m2,#b98366);animation-delay:-0.75s"/><stop class="rbS" offset=".35" style="stop-color:var(--m3,#c49055);animation-delay:-1.05s"/>
-            <stop class="rbS" offset=".5" style="stop-color:var(--p2,#86a83c);animation-delay:-1.50s"/><stop class="rbS" offset=".7" style="stop-color:var(--p3,#63a33a);animation-delay:-2.10s"/><stop class="rbS" offset="1" style="stop-color:var(--p4,#3f8a3c);animation-delay:-3.00s"/>
-          </linearGradient>
-          <radialGradient id="lbFace" gradientUnits="userSpaceOnUse" cx="462" cy="105" r="108">
-            <stop class="rbS" offset="0" style="stop-color:var(--f1,#e5382b);animation-delay:-0.00s"/><stop class="rbS" offset=".45" style="stop-color:var(--f2,#e65a3f);animation-delay:-1.35s"/>
-            <stop class="rbS" offset=".75" style="stop-color:var(--f3,#dc7d5e);animation-delay:-2.25s" stop-opacity=".95"/><stop class="rbS" offset="1" style="stop-color:var(--f4,#c49068);animation-delay:-3.00s" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <g class="wing wingL">
-          <path class="rbF" d="M400 235C320 150 210 160 120 225C185 232 160 262 200 272C235 280 215 305 258 312C300 320 345 335 392 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.44s"/>
-          <path d="M120 225C185 232 160 262 200 272C170 268 130 250 120 225Z" fill="#26342c"/>
-        </g>
-        <g class="wing wingR">
-          <path class="rbF" d="M560 235C640 150 750 160 840 225C775 232 800 262 760 272C725 280 745 305 702 312C660 320 615 335 568 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.81s"/>
-          <path d="M840 225C775 232 800 262 760 272C790 268 830 250 840 225Z" fill="#26342c"/>
-        </g>
-        <path class="rbF" d="M385 478C378 540 378 600 384 636L392 664L405 654L418 668L430 650L445 640C470 600 500 560 522 520L500 470Z" style="fill:var(--p5,#479341);animation-delay:-2.18s"/>
-        <path d="M384 500C378 560 379 610 386 640L396 560ZM522 515C500 552 480 590 455 628L466 560Z" fill="#26342c"/>
-        <path class="rbK" d="M416 500L413 650M440 500L432 640" style="stroke:var(--p6,#3a7d38);animation-delay:-2.55s" stroke-width="5" fill="none"/>
-        <path d="M417 78C432 52 468 44 500 50C535 58 551 92 556 122C564 152 578 172 582 205C600 250 610 320 607 385C602 450 570 505 525 525C480 545 420 525 392 488C365 450 352 390 354 320C356 270 364 235 380 205C386 188 399 180 399 160C404 130 409 100 417 78Z" fill="url(#lbBody)"/>
-        <path d="M415 85C432 62 470 58 505 72C545 92 570 150 560 195C530 235 470 245 425 215C405 200 392 190 392 175C405 150 405 112 415 85Z" fill="url(#lbFace)"/>
-        <path class="rbF" d="M418 80C430 64 455 58 482 66C505 72 512 88 500 98C480 96 462 102 452 120C440 108 428 100 415 96Z" style="fill:var(--f5,#df3428);animation-delay:-2.92s"/>
-        <path class="rbF fold" d="M376 222C350 290 350 390 372 470L390 540C402 480 400 420 388 370C378 320 378 270 376 222Z" style="fill:var(--p7,#35682f);animation-delay:-0.29s"/>
-        <path class="rbF fold" d="M588 250C610 320 606 420 562 488C560 420 570 330 588 250Z" style="fill:var(--p8,#549636);animation-delay:-0.66s"/>
-        <g class="eye">
-          <circle cx="509" cy="100" r="11" fill="#f1d6c6"/><circle cx="509" cy="100" r="7.500" fill="#1a1210"/><circle cx="506.500" cy="97" r="2.500" fill="#fff"/>
-        </g>
-        <path class="jaw" d="M446 154Q455 184 474 160Z" fill="#c4a67e"/>
-        <path d="M431 116C438 100 462 96 474 108C483 118 481 134 475 144C467 158 462 172 459 181C452 178 446 166 443 156C434 146 430 130 431 116Z" fill="#f0ddc4"/>
-        <path d="M459 181C452 178 447 168 445 160Q455 164 464 158Z" fill="#a9a56f"/>
-        <path d="M444 112Q458 105 470 115" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
-        <g stroke="#8f8986" stroke-width="10" stroke-linecap="round" fill="none">
-          <path class="footL" d="M440 505v18M440 520q-14 2-18 14M440 520q4 8 1 16M440 520q14 2 17 13"/>
-          <path class="footR" d="M515 505v18M515 520q-14 2-17 13M515 520q-2 8 1 16M515 520q14 2 18 14"/>
-        </g>
-        <g class="scratch"><path d="M384 290Q352 248 396 204" stroke="#8f8986" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M396 204q18-18 34-12M396 204q22-2 32 14M396 204q2-20 14-30" stroke="#8f8986" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M372 330C358 300 364 272 382 268C398 280 404 310 396 336Z" fill="#6f9a3c"/></g>
-      </svg>
-    </button>
-  </div>
+    <div class="parrot-wrap" id="parrotWrap">
+      <div class="parrot-bubble" id="parrotBubble" role="status"></div>
+      <div class="aura" id="parrotAura" aria-hidden="true"></div>
+      <button class="parrot" id="parrotBtn" type="button" aria-label="앵무새">
+        <svg viewBox="335 38 290 634" aria-hidden="true">
+          <defs>
+            <linearGradient id="lbBody" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="530">
+              <stop class="rbS" offset="0" style="stop-color:var(--p1,#4d8b4c);animation-delay:-0.00s"/><stop class="rbS" offset=".15" style="stop-color:var(--m1,#8d8f66);animation-delay:-0.45s"/>
+              <stop class="rbS" offset=".25" style="stop-color:var(--m2,#b98366);animation-delay:-0.75s"/><stop class="rbS" offset=".35" style="stop-color:var(--m3,#c49055);animation-delay:-1.05s"/>
+              <stop class="rbS" offset=".5" style="stop-color:var(--p2,#86a83c);animation-delay:-1.50s"/><stop class="rbS" offset=".7" style="stop-color:var(--p3,#63a33a);animation-delay:-2.10s"/><stop class="rbS" offset="1" style="stop-color:var(--p4,#3f8a3c);animation-delay:-3.00s"/>
+            </linearGradient>
+            <radialGradient id="lbFace" gradientUnits="userSpaceOnUse" cx="462" cy="105" r="108">
+              <stop class="rbS" offset="0" style="stop-color:var(--f1,#e5382b);animation-delay:-0.00s"/><stop class="rbS" offset=".45" style="stop-color:var(--f2,#e65a3f);animation-delay:-1.35s"/>
+              <stop class="rbS" offset=".75" style="stop-color:var(--f3,#dc7d5e);animation-delay:-2.25s" stop-opacity=".95"/><stop class="rbS" offset="1" style="stop-color:var(--f4,#c49068);animation-delay:-3.00s" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g class="wing wingL">
+            <path class="rbF" d="M400 235C320 150 210 160 120 225C185 232 160 262 200 272C235 280 215 305 258 312C300 320 345 335 392 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.44s"/>
+            <path d="M120 225C185 232 160 262 200 272C170 268 130 250 120 225Z" fill="#26342c"/>
+          </g>
+          <g class="wing wingR">
+            <path class="rbF" d="M560 235C640 150 750 160 840 225C775 232 800 262 760 272C725 280 745 305 702 312C660 320 615 335 568 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.81s"/>
+            <path d="M840 225C775 232 800 262 760 272C790 268 830 250 840 225Z" fill="#26342c"/>
+          </g>
+          <path class="rbF" d="M385 478C378 540 378 600 384 636L392 664L405 654L418 668L430 650L445 640C470 600 500 560 522 520L500 470Z" style="fill:var(--p5,#479341);animation-delay:-2.18s"/>
+          <path d="M384 500C378 560 379 610 386 640L396 560ZM522 515C500 552 480 590 455 628L466 560Z" fill="#26342c"/>
+          <path class="rbK" d="M416 500L413 650M440 500L432 640" style="stroke:var(--p6,#3a7d38);animation-delay:-2.55s" stroke-width="5" fill="none"/>
+          <path d="M417 78C432 52 468 44 500 50C535 58 551 92 556 122C564 152 578 172 582 205C600 250 610 320 607 385C602 450 570 505 525 525C480 545 420 525 392 488C365 450 352 390 354 320C356 270 364 235 380 205C386 188 399 180 399 160C404 130 409 100 417 78Z" fill="url(#lbBody)"/>
+          <path d="M415 85C432 62 470 58 505 72C545 92 570 150 560 195C530 235 470 245 425 215C405 200 392 190 392 175C405 150 405 112 415 85Z" fill="url(#lbFace)"/>
+          <path class="rbF" d="M418 80C430 64 455 58 482 66C505 72 512 88 500 98C480 96 462 102 452 120C440 108 428 100 415 96Z" style="fill:var(--f5,#df3428);animation-delay:-2.92s"/>
+          <path class="rbF fold" d="M376 222C350 290 350 390 372 470L390 540C402 480 400 420 388 370C378 320 378 270 376 222Z" style="fill:var(--p7,#35682f);animation-delay:-0.29s"/>
+          <path class="rbF fold" d="M588 250C610 320 606 420 562 488C560 420 570 330 588 250Z" style="fill:var(--p8,#549636);animation-delay:-0.66s"/>
+          <g class="eye">
+            <circle cx="509" cy="100" r="11" fill="#f1d6c6"/><circle cx="509" cy="100" r="7.5" fill="#1a1210"/><circle cx="506.5" cy="97" r="2.5" fill="#fff"/>
+          </g>
+          <path class="jaw" d="M446 154Q455 184 474 160Z" fill="#c4a67e"/>
+          <path d="M431 116C438 100 462 96 474 108C483 118 481 134 475 144C467 158 462 172 459 181C452 178 446 166 443 156C434 146 430 130 431 116Z" fill="#f0ddc4"/>
+          <path d="M459 181C452 178 447 168 445 160Q455 164 464 158Z" fill="#a9a56f"/>
+          <path d="M444 112Q458 105 470 115" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
+          <g stroke="#8f8986" stroke-width="10" stroke-linecap="round" fill="none">
+            <path class="footL" d="M440 505v18M440 520q-14 2-18 14M440 520q4 8 1 16M440 520q14 2 17 13"/>
+            <path class="footR" d="M515 505v18M515 520q-14 2-17 13M515 520q-2 8 1 16M515 520q14 2 18 14"/>
+          </g>
+          <g class="scratch">
+            <path d="M384 290Q352 248 396 204" stroke="#8f8986" stroke-width="15" stroke-linecap="round" fill="none"/>
+            <path d="M396 204q18-18 34-12M396 204q22-2 32 14M396 204q2-20 14-30" stroke="#8f8986" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M372 330C358 300 364 272 382 268C398 280 404 310 396 336Z" fill="#6f9a3c"/>
+          </g>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -692,7 +660,6 @@
         return `${Number(n || 0).toLocaleString('ko-KR')}원`;
       }
 
-      // 검정 마커는 다크 모드에서도 보이도록 글자색을 따라감
       const RAINBOW = 'conic-gradient(#ff4d4d, #ffa62b, #ffe14d, #4cd964, #3d9bff, #9b6bff, #ff4d4d)';
       function dotColor(c) {
         if (c === 'rainbow') return RAINBOW;
@@ -703,7 +670,6 @@
         return parseDate(s).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
       }
 
-      // 다음 달에 같은 날짜가 없으면 그 달의 말일로 맞춤
       function shiftMonth(d, step) {
         const day = d.getDate();
         d.setDate(1);
@@ -711,7 +677,6 @@
         d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
       }
 
-      // 총 소비 계획 = 항목별 계획의 합
       function planTotal(categories) {
         return Object.values(categories).reduce((acc, v) => acc + Number(v || 0), 0);
       }
@@ -758,7 +723,6 @@
             ...parsed,
             budget: {
               monthlyPlan: Number(parsed?.budget?.monthlyPlan ?? base.budget.monthlyPlan),
-              // 저장된 목록이 있으면 그대로 사용 (삭제한 항목이 되살아나지 않도록)
               categories: parsed?.budget?.categories || base.budget.categories,
               incomeCategories: parsed?.budget?.incomeCategories || base.budget.incomeCategories
             },
@@ -863,7 +827,6 @@
           const colors = Array.isArray(m.colors) ? m.colors : [...COLOR_CHOICES];
           return {
             emojis: Array.isArray(m.emojis) ? m.emojis : [...EMOJI_CHOICES],
-            // 예전에 저장한 목록에도 무지개를 한 번 넣어 줌 (그 뒤에 지우면 그대로 유지)
             colors: m.rainbow || colors.includes('rainbow') ? colors : [...colors, 'rainbow'],
             rainbow: true
           };
@@ -977,7 +940,6 @@
         }
 
         popover.append(head, grid, tools);
-        // 창 안을 누를 때는 닫히지 않도록 함
         popover.addEventListener('click', (e) => e.stopPropagation());
         markerBuilders.push(buildPopover);
         buildPopover();
@@ -1003,7 +965,6 @@
 
         addBtn.addEventListener('click', submitTask);
         input.addEventListener('keydown', (e) => {
-          // 한글 조합 중에 눌린 Enter는 건너뜀 (마지막 글자가 한 번 더 추가되는 것 방지)
           if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) submitTask();
         });
 
@@ -1048,7 +1009,6 @@
         const idx = source ? source.findIndex((t) => t.id === dragId) : -1;
         if (idx === -1 || !target) return;
         const [moved] = source.splice(idx, 1);
-        // 하위목록은 한 단계만 표시되므로, 딸린 항목도 함께 같은 단계로 옮김
         const nested = moved.children || [];
         moved.children = [];
         target.children = [...(target.children || []), moved, ...nested];
@@ -1103,7 +1063,7 @@
         let over = null;
         let drop = null;
         let timer = null;
-        let pending = null; // 하위로 넣으려고 머무는 항목
+        let pending = null;
         const container = start.target.closest('.task-item').parentElement;
         const clear = () => over?.classList.remove('drag-over', 'insert-before', 'insert-after');
         const isUpper = (el, y) => {
@@ -1140,7 +1100,6 @@
           const hit = document.elementFromPoint(x, y);
           let item = hit?.closest('.task-item[data-id]') || null;
           const snapped = !item;
-          // 목록의 맨 위·맨 아래 바깥으로 조금 벗어난 경우
           if (!item) {
             const items = [...container.querySelectorAll('.task-item[data-id]')];
             const first = items[0]?.getBoundingClientRect();
@@ -1150,14 +1109,12 @@
           }
           if (!item) {
             nothing();
-            // 하위 항목은 목록 밖 어디에 놓아도 빠짐
             if (parentId) drop = { type: 'out' };
             ghost.textContent = parentId ? `↰ ${title}` : title;
             return;
           }
 
           if (parentId && item.dataset.id === parentId && !snapped) {
-            // 같은 상위 항목 안에서는 하위 항목끼리 순서 변경
             reset();
             const sub = hit?.closest('[data-sub]');
             if (sub && sub.dataset.sub !== id) mark(sub, 'sub', y);
@@ -1171,16 +1128,14 @@
             return;
           }
 
-          // 항목 글자 줄의 가운데 = 하위로 넣기, 그 위·아래 = 사이에 끼우기
           const line = item.querySelector('.task-row').getBoundingClientRect();
           const off = Math.abs(y - (line.top + line.height / 2));
           const inside = !parentId && !snapped;
 
-          // 하위로 넣기 상태는 손이 조금 흔들려도 유지
           if (inside && drop?.type === 'in' && over === item && off <= 17) return;
 
           if (inside && off <= 11) {
-            if (pending === item) return; // 가운데에 머무는 중
+            if (pending === item) return;
             reset();
             mark(item, 'reorder', y);
             ghost.textContent = title;
@@ -1220,7 +1175,6 @@
         move(start);
       }
 
-      // 이름을 누르면 그 자리에서 수정 (Enter·바깥 누르기: 저장, Esc: 취소)
       function makeEditable(label, find) {
         const edit = () => {
           const item = find();
@@ -1235,7 +1189,7 @@
           const finish = (keep) => {
             if (done) return;
             done = true;
-            const current = find(); // 그사이 동기화됐을 수 있어 다시 찾음
+            const current = find();
             const value = input.value.trim();
             if (keep && current && value && value !== original) {
               current.title = value;
@@ -1244,7 +1198,6 @@
               save();
             }
             try { input.replaceWith(label); } catch (err) { /* 화면을 다시 그리는 중 */ }
-            // 바로 다시 그리면 방금 누른 버튼이 사라지므로 잠시 뒤에 반영
             setTimeout(() => { if (!document.querySelector('.edit-input')) render(); }, 250);
           };
           input.addEventListener('blur', () => finish(true));
@@ -1371,7 +1324,6 @@
         render();
       }
 
-      // 마우스는 바로 끌고, 터치는 길게 눌러서 끔 (짧게 밀면 스크롤·주 넘기기)
       function startWeekDrag(start, item, from, id) {
         if (!start.isPrimary || start.button !== 0) return;
         const grid = document.getElementById('calGrid');
@@ -1402,7 +1354,7 @@
           const far = Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 8;
           if (!ghost) {
             if (!far) return;
-            if (touch) return finish(); // 길게 누르기 전에 움직이면 스크롤로 봄
+            if (touch) return finish();
             lift(e.clientX, e.clientY);
           }
           place(e.clientX, e.clientY);
@@ -1421,7 +1373,6 @@
           ghost.remove();
           item.classList.remove('lifted');
           over?.classList.remove('drop-target');
-          // 놓은 직후의 클릭과 밀기 동작은 무시
           setTimeout(() => { delete grid.dataset.dragging; }, 50);
           if (e.type === 'pointerup' && over) moveToDate(from, over.dataset.date, id);
         };
@@ -1432,7 +1383,6 @@
         if (touch) timer = setTimeout(() => lift(start.clientX, start.clientY), 300);
       }
 
-      // 월간 할 일은 달마다 따로 저장
       function monthKey() {
         return state.selectedDate.slice(0, 7);
       }
@@ -1484,14 +1434,12 @@
         });
       }
 
-      // 그 날짜가 속한 주의 월요일
       function weekKey(dateStr) {
         const d = parseDate(dateStr);
         d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
         return fmtDate(d);
       }
 
-      // 주 정보가 없는 예전 할 일은 이번 주로 옮김
       function assignWeeks() {
         const old = state.weeklyTasks.filter((t) => !t.week);
         if (!old.length) return;
@@ -1752,7 +1700,6 @@
         if (new Set(names).size !== names.length) return showToast('같은 이름의 항목이 있어요');
         if (names.some((n) => n === 'all' || n === '__proto__')) return showToast('사용할 수 없는 이름이에요');
 
-        // 이름을 바꾸면 기존 거래 기록도 새 이름으로 옮김
         const renamed = new Map(draft.filter((d) => d.orig).map((d) => [d.orig, d.name.trim()]));
         state.transactions.forEach((t) => {
           if (t.type === planType && renamed.has(t.category)) t.category = renamed.get(t.category);
@@ -1779,14 +1726,12 @@
         document.getElementById('planRestHead').textContent = income ? '차이' : '잔여';
         document.querySelectorAll('#planToggle button').forEach((b) => b.classList.toggle('active', b.dataset.plan === planType));
 
-        // 수입은 (실제 - 계획), 소비는 (계획 - 사용)
         const rest = (plan, used) => (income ? `${used > plan ? '+' : ''}${fmtWon(used - plan)}` : fmtWon(plan - used));
         const row = (name, plan, used, bold) => {
           const cells = [name, fmtWon(plan), fmtWon(used), rest(plan, used)];
           return `<tr>${cells.map((c) => `<td>${bold ? `<strong>${c}</strong>` : c}</td>`).join('')}</tr>`;
         };
 
-        // 삭제한 항목에 남은 기록도 표에 표시
         const names = [...new Set([...Object.keys(plans), ...monthly.map((t) => t.category)])];
         const planOf = (n) => (Object.prototype.hasOwnProperty.call(plans, n) ? Number(plans[n] || 0) : 0);
         const rows = [row(income ? '총 수입' : '총 소비', planTotal(plans), sum(monthly), true)];
@@ -1854,7 +1799,7 @@
         window.scrollTo(0, y);
       }
 
-      // ── 오늘의 새싹: 오늘 일정을 끝낼수록 자람 ──
+      // ── 오늘의 새싹: index_2.html과 동일한 꽃/봉오리 SVG ──
       const LEAF = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="5.2" ry="2.8" fill="#5cc86a" transform="rotate(${r} ${x} ${y})"/>`;
       const STEM = (top) => `<path d="M20 27V${top}" stroke="#3faa55" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
       const PLANT_STAGES = [
@@ -1880,7 +1825,6 @@
 
       function renderPlant() {
         const { done, total } = todayProgress();
-        // 0: 새싹, 1~3: 완료 비율, 4: 모두 완료(꽃)
         const stage = !done ? 0 : done === total ? 4 : Math.min(3, 1 + Math.floor((done / total) * 3));
         const btn = document.getElementById('plantBtn');
         btn.setAttribute('aria-label', total ? `오늘 일정 ${total}개 중 ${done}개 완료` : '오늘의 새싹');
@@ -1894,7 +1838,6 @@
         );
       }
 
-      // ── 체크할 때 톡 튀는 효과 ──
       function burst(el) {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const r = el.getBoundingClientRect();
@@ -1919,7 +1862,6 @@
         }
       }
 
-      // ── 앵무새: 일정을 따라 말하고, 완료하면 씨앗을 받아먹음 ──
       const PARROT_KEY = 'planner_parrot_off';
       let lastPhrase = '';
       let bubbleTimer = null;
@@ -1968,11 +1910,10 @@
         clearTimeout(bubbleTimer);
         bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 2200);
         bird.classList.remove('talk', 'peck');
-        void bird.offsetWidth; // 같은 동작을 다시 시작
+        void bird.offsetWidth;
         bird.classList.add(motion);
       }
 
-      // 긴 일정은 마지막 단어만, 띄어쓰기 없이 길면 끝의 네 글자만
       function lastWord(title) {
         const text = title.trim();
         const last = Array.from(text).length > 6 ? text.split(/\s+/).pop() : text;
@@ -1985,7 +1926,6 @@
         parrotSay(`${lastPhrase}! ${lastPhrase}!`);
       }
 
-      // ── 색이 있는 일정을 끝내면 깃털이 그 색으로 (그날 하루 유지) ──
       const TINT_KEY = 'planner_parrot_tint';
       const readTint = () => {
         try { return JSON.parse(localStorage.getItem(TINT_KEY)); } catch { return null; }
@@ -1999,14 +1939,13 @@
         return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
       };
       const hsl = (h, s, l) => `hsl(${Math.round((h + 360) % 360)}, ${Math.round(Math.max(0, Math.min(1, s)) * 100)}%, ${Math.round(Math.max(0, Math.min(1, l)) * 100)}%)`;
-      // 고른 색으로 깃털을, 그 색과 어울리는 이웃 색으로 얼굴을 칠함
+
       function palette(color) {
         const [h, sat, lum] = toHsl(color);
-        // 흰색~회색에 아주 가까우면 얼굴까지 무채색 (검정 쪽은 제외)
         const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
         if (Math.max(...rgb) - Math.min(...rgb) <= 24 && lum >= 0.3) {
           const tone = (l) => hsl(0, 0, l);
-          const base = Math.min(lum, 0.88); // 순백도 깃털 윤곽이 보이도록
+          const base = Math.min(lum, 0.88);
           const face = Math.max(0.5, Math.min(0.92, base > 0.7 ? base + 0.02 : base + 0.18));
           return {
             '--p1': tone(base - 0.06), '--p2': tone(base + 0.08), '--p3': tone(base + 0.02), '--p4': tone(base - 0.07), '--p5': tone(base - 0.04),
@@ -2022,13 +1961,15 @@
         const body = (dl) => hsl(h, grey ? sat : sat * 0.95, lum + dl);
         const face = (l) => hsl(faceHue, fs, l);
         const mix = (rate) => `color-mix(in srgb, ${face(0.64)} ${rate}%, ${body(0.04)})`;
+        const heartFace = (l) => `color-mix(in srgb, ${face(l)} 55%, ${body(l)})`;
         return {
           '--p1': body(-0.06), '--p2': body(0.1), '--p3': body(0.02), '--p4': body(-0.07), '--p5': body(-0.03),
           '--p6': body(-0.14), '--p7': body(-0.17), '--p8': body(0.05), '--p9': body(0),
-          '--f1': face(0.54), '--f2': face(0.61), '--f3': face(0.66), '--f4': mix(50), '--f5': face(0.49),
+          '--f1': heartFace(0.54), '--f2': heartFace(0.61), '--f3': heartFace(0.66), '--f4': mix(50), '--f5': heartFace(0.49),
           '--m1': mix(30), '--m2': mix(70), '--m3': mix(50)
         };
       }
+
       function applyTint() {
         const tint = readTint();
         const color = tint?.date === fmtDate(new Date()) ? tint.color : '';
@@ -2039,7 +1980,7 @@
         Object.entries(vars).forEach(([k, v]) => wrap.style.setProperty(k, v));
         wrap.classList.toggle('rainbow', color === 'rainbow');
       }
-      // 무지개 앵무새로 변할 때 한 번 번쩍
+
       function flash() {
         const bird = document.getElementById('parrotBtn');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !bird.animate) return;
@@ -2056,6 +1997,7 @@
         burst(bird);
         setTimeout(() => glow.remove(), 900);
       }
+
       function setTint(value) {
         try {
           if (value) localStorage.setItem(TINT_KEY, JSON.stringify(value));
@@ -2064,20 +2006,27 @@
         applyTint();
         if (value?.color === 'rainbow') flash();
       }
-      // 체크한 칸이 가리키는 일정 (하위 항목 포함)
+
       function taskOf(box) {
         const id = box.closest('[data-sub]')?.dataset.sub || box.closest('.task-item[data-id]')?.dataset.id;
         if (!id) return null;
         return Object.values(state.tasksByDate).flat().flatMap((t) => [t, ...(t.children || [])]).find((t) => t.id === id) || null;
       }
 
-      // ── 이모지 일정을 끝내면 그 이모지의 특성이 앵무새에 (그날 하루) ──
       const FX_KEY = 'planner_parrot_fx';
-      const HEARTS = { '❤': '#ff3b30', '♥': '#ff3b30', '🧡': '#ff9500', '💛': '#ffd60a', '💚': '#34c759', '💙': '#007aff', '🩵': '#5ac8fa', '💜': '#af52de', '🩷': '#ff6fae', '🤎': '#a2673f', '🖤': '#1c1c1e', '🤍': '#ffffff', '🩶': '#8e8e93',
-        '💕': '#ff6fae', '💖': '#ff6fae', '💗': '#ff6fae', '💓': '#ff6fae', '💞': '#ff6fae', '💘': '#ff6fae', '💝': '#ff6fae', '🥰': '#ff6fae', '😍': '#ff3b30' };
+      const HEARTS = {
+        '❤': '#ff3b30', '♥': '#ff3b30', '🧡': '#ff9500', '💛': '#ffd60a', '💚': '#34c759',
+        '💙': '#007aff', '🩵': '#5ac8fa', '💜': '#af52de', '🩷': '#ff6fae', '🤎': '#a2673f',
+        '🖤': '#1c1c1e', '🤍': '#ffffff', '🩶': '#8e8e93', '💕': '#ff6fae', '💖': '#ff6fae',
+        '💗': '#ff6fae', '💓': '#ff6fae', '💞': '#ff6fae', '💘': '#ff6fae', '💝': '#ff6fae',
+        '🥰': '#ff6fae', '😍': '#ff3b30'
+      };
       const bare = (emoji) => String(emoji || '').replace(/\uFE0F/g, '');
-      // 이모지마다 주변에 흩날리는 것
-      const BITS = { '📅': ['📅', '🗓️'], '✅': ['✅', '✨'], '🔥': ['🔥'], '💡': ['✨', '💡'], '💼': ['💼', '💰'], '🏃': ['💨', '💦'], '🍽': ['🍚', '🍓', '🍪', '🥕'], '🛒': ['🛍️', '🍎', '🥖'], '💊': ['💊', '➕', '✨'], '✈': ['☁️', '✈️'] };
+      const BITS = {
+        '📅': ['📅', '🗓️'], '✅': ['✅', '✨'], '🔥': ['🔥'], '💡': ['✨', '💡'],
+        '💼': ['💼', '💰'], '🏃': ['🏃'], '🍽': ['🍚', '🍓', '🍪', '🥕'],
+        '🛒': ['🛍️', '🍎', '🥖'], '💊': ['💊', '➕', '✨'], '✈': ['☁️', '✈️']
+      };
       const readFx = () => {
         try {
           const fx = JSON.parse(localStorage.getItem(FX_KEY));
@@ -2090,7 +2039,7 @@
         const r = document.getElementById('parrotBtn').getBoundingClientRect();
         return !parrotOff && !document.hidden && wrap.style.visibility !== 'hidden' && r.bottom > 0 && r.top < window.innerHeight;
       };
-      // 이모지 하나가 퐁 하고 떠오름
+
       function puff(text, big) {
         if (calmMotion() || !birdVisible()) return;
         const r = document.getElementById('parrotBtn').getBoundingClientRect();
@@ -2113,6 +2062,7 @@
         );
         setTimeout(() => el.remove(), time);
       }
+
       function applyFx() {
         const fx = readFx();
         const emoji = bare(fx?.emoji);
@@ -2124,7 +2074,7 @@
           ? [[2, 0.95], [22, 1.3], [50, 1.65], [78, 1.35], [98, 0.95]].map(([x, k], i) => `<span class="flame" style="left:${x}%;height:${Math.round(62 * k)}%;animation-delay:-${i * 0.17}s"></span>`).join('')
           : emoji === '💡' ? '<span class="rays"></span><span class="halo"></span>' : '';
       }
-      // 완료하는 순간 한 번 하는 동작
+
       function celebrate(emoji) {
         const bird = document.getElementById('parrotBtn');
         const wrap = document.getElementById('parrotWrap');
@@ -2133,7 +2083,6 @@
         for (let i = 0; i < (heart ? 14 : 8); i++) setTimeout(() => puff(bits[i % bits.length], true), i * 70);
         if (calmMotion() || !bird.animate) return;
         if (emoji === '✈') {
-          // 한 바퀴 비행
           wrap.classList.add('flying');
           bird.animate(
             [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: `translate(${Math.sin((i * Math.PI) / 4) * 46}px, ${(Math.cos((i * Math.PI) / 4) - 1) * 34}px)` })),
@@ -2141,12 +2090,12 @@
           );
           setTimeout(() => wrap.classList.remove('flying'), 1600);
         } else if (emoji === '🏃') {
-          // 종종걸음 달리기
           wrap.classList.add('walking');
           bird.animate([0, 36, -36, 30, -20, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 1500 });
           setTimeout(() => wrap.classList.remove('walking'), 1500);
         }
       }
+
       function setFx(value) {
         try {
           if (value) localStorage.setItem(FX_KEY, JSON.stringify(value));
@@ -2155,14 +2104,16 @@
         applyFx();
         if (value) celebrate(bare(value.emoji));
       }
-      // 효과가 켜져 있는 동안 가끔씩 계속 나옴 (하트는 자주)
+
       let beat = 0;
       setInterval(() => {
         const emoji = bare(readFx()?.emoji);
         if (!emoji) return;
         beat += 1;
         if (HEARTS[emoji]) puff(emoji === '❤' || emoji === '♥' ? '❤️' : emoji);
-        else if (beat % 4 === 0) {
+        else if (emoji === '🏃') {
+          if (beat % 9 === 0) puff('🏃');
+        } else if (beat % 4 === 0) {
           const bits = BITS[emoji] || [emoji];
           puff(bits[Math.floor(Math.random() * bits.length)]);
         }
@@ -2173,7 +2124,6 @@
         const bird = document.getElementById('parrotBtn');
         const a = from.getBoundingClientRect();
         const b = bird.getBoundingClientRect();
-        // 다 먹으면 음표나, 방금 끝낸 일정의 마지막 말 중 하나를 랜덤으로
         const label = from.parentElement.querySelector('span, .edit-input');
         const title = (label?.textContent || '').replace(/^↳\s*/, '').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
         const word = lastWord(title);
@@ -2212,14 +2162,13 @@
           ],
           { duration: 700, easing: 'ease-in-out' }
         );
-        // 씨앗을 받아먹는 순간 깃털 색이 바뀜
         setTimeout(() => { seed.remove(); change(); eat(); }, 700);
       }
 
       function renderTitle() {
         const title = state.title || DEFAULT_TITLE;
         const h1 = document.getElementById('appTitle');
-        if (h1) h1.textContent = title; // 이름을 바꾸는 중에는 건너뜀
+        if (h1) h1.textContent = title;
         document.title = title;
       }
 
@@ -2333,7 +2282,6 @@
         render();
       });
 
-      // 달력을 좌우로 밀면 이전/다음 달(주)로 이동
       (function () {
         const grid = document.getElementById('calGrid');
         let start = null;
@@ -2356,7 +2304,6 @@
             { duration: 220, easing: 'ease-out' }
           );
         });
-        // 밀기 끝에 날짜가 눌리지 않도록 함
         grid.addEventListener('click', (e) => {
           if (swiped || grid.dataset.dragging) e.stopPropagation();
           swiped = false;
@@ -2383,13 +2330,11 @@
         if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) addMonthly();
       });
 
-      // 화면이 다시 그려지기 전에 위치를 읽도록 캡처 단계에서 처리
       document.addEventListener('change', (e) => {
         if (e.target.type === 'checkbox' && e.target.checked) {
           burst(e.target);
           feedParrot(e.target);
         } else if (e.target.type === 'checkbox') {
-          // 색·효과를 준 일정의 체크를 풀면 원래대로
           const id = taskOf(e.target)?.id;
           if (!id) return;
           if (readTint()?.id === id) setTint(null);
@@ -2400,7 +2345,6 @@
         const { done, total } = todayProgress();
         showToast(!total ? '오늘 일정을 적어 주세요 🌱' : done === total ? '꽃이 피었어요 🌸' : `${total - done}개 더 하면 꽃이 펴요 🌱`);
       });
-      // 날짜가 바뀐 뒤 다시 열면 새싹을 새로 시작
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') { render(); applyTint(); applyFx(); }
       });
@@ -2410,7 +2354,6 @@
         try { localStorage.setItem(PARROT_KEY, parrotOff ? '1' : '0'); } catch (err) { console.error(err); }
         showParrot();
       });
-      // 누르면 음표가 퐁퐁 나옴
       document.getElementById('parrotBtn').addEventListener('click', (e) => sing(e.currentTarget));
       showParrot();
       applyTint();
@@ -2485,15 +2428,15 @@
 
       render();
 
-      // ── 앵무새 돌아다니기: 화면 속 요소 위에 앉고, 안 보이게 되면 날아서 따라옴 ──
+      // ── 앵무새 돌아다니기 ──
       (function roam() {
         const wrap = document.getElementById('parrotWrap');
         const layer = document.getElementById('parrotLayer');
         const bird = document.getElementById('parrotBtn');
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
         const PERCH = '.tabs, .segmented, h1, .cal-title-btn, strong, .dow, .day-num, .task-item, .composer input[type="text"], .bottom-bar input, .bottom-bar .btn, .plan-foot .btn, .panel, .month-extras, textarea, table thead';
-        const FEET = 0.776; // 그림에서 발바닥의 높이
-        let perch = null; // { el, dx } : 앉은 요소와 그 왼쪽 끝에서의 거리
+        const FEET = 0.776;
+        let perch = null;
         let busy = false;
         let waitTimer = null;
         let actTimer = null;
@@ -2517,13 +2460,11 @@
           return { x: m.m41, y: m.m42 };
         };
         const shown = (el) => el.isConnected && el.getClientRects().length > 0;
-        // 요소 윗면이 화면 안에 있고, 그 위에 앵무새가 설 자리가 있는지
         const roomy = (el) => {
           if (!shown(el)) return false;
           const r = el.getBoundingClientRect();
           return r.width >= 24 && r.top - size().h * FEET >= 4 && r.top <= bottomLimit() - 8;
         };
-        // 글자나 버튼을 덜 가리는 자리일수록 점수가 낮음
         const covered = (x, top) => {
           const { w, h } = size();
           let n = 0;
@@ -2540,12 +2481,10 @@
           document.querySelectorAll(PERCH).forEach((el) => {
             if (!roomy(el)) return;
             const r = el.getBoundingClientRect();
-            // 요소마다 몇 군데를 살펴 가장 덜 가리는 자리를 고름
             for (let i = 0; i < 4; i++) {
               const span = Math.max(0, r.width - w);
               const dx = r.width <= w ? (r.width - w) / 2 : span * (0.05 + Math.random() * 0.9);
               const x = Math.max(2, Math.min(r.left + dx, window.innerWidth - w - 2));
-              // 손에서 놓았을 때는 가까운 자리를 우선
               const far = near ? Math.hypot(x - near.x, r.top - size().h * FEET - near.y) / 70 : 0;
               found.push({ el, dx, score: covered(x, r.top) * 2 + far + Math.random() * 1.5 });
             }
@@ -2582,11 +2521,9 @@
           const top = -o.top;
           const { h } = size();
           const from = current();
-          // 화면 밖에 있었다면, 있던 쪽 가장자리의 같은 가로 위치에서 들어옴
           from.y = Math.max(top - h * 0.5, Math.min(from.y, top + window.innerHeight - h * 0.5));
           from.x = Math.max(0, Math.min(from.x, o.width - size().w));
           if (enter) {
-            // 화면 바깥 옆에서 시작
             from.x = enter === 'left' ? -size().w * 2 : o.width + size().w;
             from.y = Math.max(top, end.y - 30);
           }
@@ -2600,7 +2537,7 @@
             if (!shown(next.el)) { rest(); perch = null; return check(); }
             const t = Math.min(1, (now - began) / time);
             const k = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-            const to = spot(next); // 날아오는 동안 스크롤해도 따라감
+            const to = spot(next);
             const at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * lift };
             place(at);
             if (t < 1) { raf = requestAnimationFrame(frame); return; }
@@ -2619,10 +2556,10 @@
           const max = r.width - w;
           if (max < 30) return false;
           const from = Math.max(0, Math.min(perch.dx, max));
-          let step = (30 + Math.random() * 60) * (Math.random() < 0.5 ? -1 : 1);
+          let step = (24 + Math.random() * 42) * (Math.random() < 0.5 ? -1 : 1);
           if (from + step < 0 || from + step > max) step = -step;
           const to = Math.max(0, Math.min(from + step, max));
-          const time = Math.abs(to - from) * 24;
+          const time = Math.abs(to - from) * 42;
           const began = performance.now();
           busy = true;
           wrap.classList.add('walking');
@@ -2639,31 +2576,29 @@
           return true;
         }
 
-        // 가만히 있다가 가끔 걷거나 머리를 긁음
         function live() {
           clearTimeout(actTimer);
           actTimer = setTimeout(() => {
             if (!perch || busy || calm.matches || document.hidden || bird.classList.contains('dragging')) return live();
             const pick = Math.random();
-            if (pick < 0.45 && shown(perch.el) && walk()) return;
-            if (pick < 0.75) {
+            if (pick < 0.25 && shown(perch.el) && walk()) return;
+            if (pick < 0.45) {
               wrap.classList.add('scratching');
-              actTimer = setTimeout(() => { wrap.classList.remove('scratching'); live(); }, 1400);
+              actTimer = setTimeout(() => { wrap.classList.remove('scratching'); live(); }, 1200);
               return;
             }
             live();
-          }, 2500 + Math.random() * 4000);
+          }, 5500 + Math.random() * 6500);
         }
 
         const inView = () => {
           const r = bird.getBoundingClientRect();
           return r.bottom - r.height * 0.3 > 20 && r.top + r.height * 0.3 < bottomLimit();
         };
-        // 화면이 바뀔 때마다: 앉은 자리를 따라가고, 안 보이면 잠시 뒤 날아옴
+
         function check() {
           if (parrotOff || busy) return;
           if (perch && !shown(perch.el)) {
-            // 목록을 다시 그려 요소가 바뀐 경우, 같은 자리의 요소에 그대로 앉음
             const at = current();
             const o = layer.getBoundingClientRect();
             const { w, h } = size();
@@ -2678,7 +2613,6 @@
           if (perch) place(spot(perch));
           clearTimeout(waitTimer);
           if (perch && inView()) return;
-          // 앉을 곳이 사라지면 있던 자리에서 날갯짓하며 잠깐 머묾
           const lostPerch = !perch && !wrap.dataset.fresh && !wrap.dataset.enter;
           if (lostPerch && !calm.matches) wrap.classList.add('flying');
           waitTimer = setTimeout(() => {
@@ -2687,7 +2621,6 @@
           }, wrap.dataset.enter ? 350 : lostPerch ? 500 : 900);
         }
 
-        // 탭 순서상 오른쪽 탭으로 가면 왼쪽에서, 왼쪽 탭으로 가면 오른쪽에서 들어옴
         const ORDER = ['cal', 'today', 'ledger'];
         document.querySelector('.tabs').addEventListener('click', (e) => {
           const tab = e.target.closest('button')?.dataset.tab;
@@ -2699,7 +2632,6 @@
           wrap.dataset.enter = ORDER.indexOf(tab) > ORDER.indexOf(state.activeTab) ? 'left' : 'right';
         }, true);
 
-        // ── 잡아서 옮기기 · 던지기 ──
         const inScreen = () => {
           const r = bird.getBoundingClientRect();
           return { x: r.left, y: r.top };
@@ -2709,7 +2641,6 @@
           if (next) flyTo(next);
           else { rest(); perch = null; live(); check(); }
         };
-        // 발밑에 요소가 있으면 거기에 그대로 앉음
         const under = () => {
           const b = bird.getBoundingClientRect();
           const x = b.left + b.width / 2;
@@ -2737,7 +2668,6 @@
             const minY = -o.top;
             const maxY = minY + bottomLimit() - h;
             at = { x: at.x + vx * dt, y: at.y + vy * dt };
-            // 화면 가장자리에서는 튕김
             if (at.x < 0 || at.x > o.width - w) { at.x = Math.max(0, Math.min(at.x, o.width - w)); vx *= -0.7; }
             if (at.y < minY || at.y > maxY) { at.y = Math.max(minY, Math.min(at.y, maxY)); vy *= -0.7; }
             const drag = Math.pow(0.965, dt / 16);
@@ -2787,7 +2717,6 @@
           bird.classList.remove('dragging');
           layer.classList.remove('holding');
           rest();
-          // 마지막 0.1초의 움직임으로 던지는 속도를 계산
           const now = performance.now();
           const recent = trail.filter((p) => now - p.t < 110);
           let vx = 0;
@@ -2812,14 +2741,12 @@
             live();
             return;
           }
-          // 허공에 놓으면 잠깐 날갯짓하고 가까운 요소로 날아감
           busy = true;
           wrap.classList.add('flying');
           waitTimer = setTimeout(() => { busy = false; settle(); }, 250);
         };
         bird.addEventListener('pointerup', release);
         bird.addEventListener('pointercancel', release);
-        // 끌고 난 직후의 누르기는 노래로 치지 않음
         wrap.addEventListener('click', (e) => {
           if (dragged) e.stopPropagation();
           dragged = false;
@@ -2849,7 +2776,6 @@
         live();
       })();
 
-      // 동기화·백업용 창구 (기기마다 다른 화면 상태는 제외)
       const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers'];
       const pick = (src) => {
         const out = {};
@@ -2864,13 +2790,11 @@
         toast: showToast,
         getData: () => pick(state),
         getDefault: () => pick(defaultState()),
-        // 저장 이벤트 없이 화면에 반영
         applyData(data) {
           Object.assign(state, JSON.parse(JSON.stringify(data)));
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { console.error(err); }
           render();
         },
-        // 백업 불러오기: 저장하고 동기화까지 진행
         importData(data) {
           Object.assign(state, pick({ ...defaultState(), ...data }));
           save();
@@ -2895,13 +2819,12 @@
     const app = window.planner;
     const status = (msg) => {
       $('syncStatus').textContent = msg;
-      $('profileBtn').classList.toggle('alert', msg.includes('실패')); // 문제가 있으면 빨간 테두리
+      $('profileBtn').classList.toggle('alert', msg.includes('실패'));
     };
 
     const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
     const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { console.error(err); } };
 
-    // ── 병합: 마지막으로 맞춘 상태(base)와 비교해 양쪽의 변경을 모두 살림 ──
     const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
     const canon = (v) => Array.isArray(v) ? `[${v.map(canon)}]`
       : isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`)}}`
@@ -2930,14 +2853,12 @@
       }
       return base === undefined ? remote : local;
     }
-    // 한쪽에서 지웠고 다른 쪽은 그대로면 삭제, 다른 쪽이 고쳤으면 남김
     function mergeEntry(base, local, remote) {
       if (base !== undefined && local === undefined) return same(base, remote) ? undefined : remote;
       if (base !== undefined && remote === undefined) return same(base, local) ? undefined : local;
       return merge(base, local, remote);
     }
 
-    // ── 프로필 메뉴 ──
     const showMenu = (open) => {
       $('accountMenu').classList.toggle('hidden', !open);
       $('profileBtn').setAttribute('aria-expanded', String(open));
@@ -2946,7 +2867,6 @@
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.profile')) showMenu(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(false); });
 
-    // ── 백업 ──
     $('exportBtn').addEventListener('click', async () => {
       const name = `planner-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
       const file = new File([JSON.stringify(app.getData(), null, 2)], name, { type: 'application/json' });
@@ -2968,7 +2888,6 @@
       try {
         const data = JSON.parse(await file.text());
         if (!isObj(data?.tasksByDate) || !isObj(data?.budget?.categories) || !Array.isArray(data?.transactions)) throw new Error('형식');
-        if (!confirm('지금 데이터를 백업 파일 내용으로 바꿀까요?')) return;
         app.importData(data);
         app.toast('불러왔어요');
       } catch {
@@ -2976,7 +2895,6 @@
       }
     });
 
-    // ── 로그인과 동기화 ──
     try {
       const [{ initializeApp }, A, F] = await Promise.all([
         import(`${SDK}/firebase-app.js`),
@@ -2992,7 +2910,7 @@
       let stop = null;
       let timer = null;
       let pushing = false;
-      let ready = false; // 서버 상태를 한 번 받은 뒤에만 올림
+      let ready = false;
 
       const meta = () => readJson(META) || { owner: null, base: null };
       const setBase = (base) => writeJson(META, { owner: user.uid, base });
@@ -3004,7 +2922,6 @@
           : '동기화 대기 중 (연결되면 다시 시도해요)');
       };
 
-      // 처음 연결할 때: 새 기기의 기본 예산이 서버 설정을 덮지 않도록 함
       function firstMerge(local, remote) {
         const out = merge(undefined, local, remote);
         out.budget = remote.budget;
@@ -3031,7 +2948,6 @@
           });
           if (user?.uid !== uid) return;
           setBase(merged);
-          // 올리는 동안 바뀐 내용은 유지
           const now = app.getData();
           const next = merge(sent, now, merged);
           if (!same(next, now)) app.applyData(next);
@@ -3068,7 +2984,6 @@
         stop = F.onSnapshot(ref, { includeMetadataChanges: true }, onRemote, fail);
       }
 
-      // 다른 계정으로 바뀌면 이전 계정의 데이터가 섞이지 않게 따로 보관
       function switchOwner(uid) {
         const m = meta();
         if (m.owner === uid) return;
@@ -3124,7 +3039,6 @@
       });
       $('logoutBtn').addEventListener('click', async () => {
         await push();
-        if (!same(app.getData(), meta().base) && !confirm('아직 올리지 못한 변경이 있어요. 로그아웃할까요?')) return;
         await A.signOut(auth);
       });
     } catch (err) {
