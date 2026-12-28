@@ -311,23 +311,74 @@
     @media (prefers-reduced-motion: reduce) { .plant .leaves { animation: none; } }
     .spark { position: fixed; z-index: 70; pointer-events: none; font-size: 13px; line-height: 1; transform: translate(-50%, -50%); }
 
-    .parrot-wrap { position: fixed; right: 14px; bottom: 16px; z-index: 25; display: flex; align-items: flex-start; gap: 4px; pointer-events: none; }
+    body { position: relative; min-height: 100vh; }
+    .parrot-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 25; }
+    .parrot-wrap { position: absolute; left: 0; top: 0; width: 52px; }
+    body:has(.drag-ghost) .parrot { pointer-events: none; }
     .parrot { width: 52px; height: 114px; padding: 0; border: 0; background: none; pointer-events: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18)); }
-    .parrot svg { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: bob 3s ease-in-out infinite; }
+    .parrot svg { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 78%; animation: breathe 2.8s ease-in-out infinite; }
+    .parrot .wing, .parrot .scratch { display: none; }
     .parrot .eye { transform-origin: 509px 100px; animation: blink 4.5s infinite; }
+    .parrot stop, .parrot path { transition: stop-color 0.6s ease, fill 0.6s ease, stroke 0.6s ease; }
+    .flash { position: fixed; z-index: 69; width: 150px; height: 150px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 18%, rgba(255, 236, 150, 0.85) 34%, rgba(255, 140, 200, 0.45) 52%, transparent 70%); }
+    .parrot-wrap.rainbow .rbS { animation-name: rbStop; animation-duration: 3s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .parrot-wrap.rainbow .rbF { animation-name: rbFill; animation-duration: 3s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .parrot-wrap.rainbow .rbK { animation-name: rbLine; animation-duration: 3s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    @keyframes rbStop { 0%, 100% { stop-color: #ff5a5f; } 17% { stop-color: #ffa62b; } 33% { stop-color: #ffe14d; } 50% { stop-color: #4cd964; } 67% { stop-color: #3d9bff; } 83% { stop-color: #9b6bff; } }
+    @keyframes rbFill { 0%, 100% { fill: #ff5a5f; } 17% { fill: #ffa62b; } 33% { fill: #ffe14d; } 50% { fill: #4cd964; } 67% { fill: #3d9bff; } 83% { fill: #9b6bff; } }
+    @keyframes rbLine { 0%, 100% { stroke: #ff5a5f; } 17% { stroke: #ffa62b; } 33% { stroke: #ffe14d; } 50% { stroke: #4cd964; } 67% { stroke: #3d9bff; } 83% { stroke: #9b6bff; } }
+    .parrot { position: relative; z-index: 1; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .parrot.dragging { cursor: grabbing; }
+    .parrot-layer.holding { z-index: 60; }
+    .aura { position: absolute; inset: 0; pointer-events: none; }
+    /* 불: 몸 뒤에서 이글거리는 불꽃 */
+    .flame { position: absolute; bottom: 18%; width: 64%; height: 62%; margin-left: -32%; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; transform-origin: 50% 90%; filter: blur(1px); clip-path: polygon(50% 0, 66% 26%, 80% 20%, 84% 46%, 100% 66%, 88% 92%, 50% 100%, 12% 92%, 0 66%, 16% 46%, 20% 22%, 36% 30%);
+      background: radial-gradient(ellipse at 50% 78%, #fff6a8 0 14%, #ffc31f 34%, #ff6a13 62%, rgba(255, 45, 0, 0) 74%); animation: flame 0.55s ease-in-out infinite alternate; }
+    @keyframes flame { 0% { transform: scale(0.85, 0.8) skewX(-7deg); opacity: 0.75; } 50% { transform: scale(1.08, 1.16) skewX(3deg); opacity: 1; } 100% { transform: scale(0.92, 1.34) skewX(8deg); opacity: 0.8; } }
+    .parrot-wrap.fx-fire .parrot { animation: heat 0.5s ease-in-out infinite alternate; }
+    @keyframes heat { from { filter: drop-shadow(0 0 3px #ff8a00) saturate(1.15); } to { filter: drop-shadow(0 0 9px #ff3d00) saturate(1.35) brightness(1.08); } }
+    /* 전구: 환하게 빛남 */
+    .halo, .rays { position: absolute; left: 50%; top: 40%; border-radius: 50%; transform: translate(-50%, -50%); }
+    .halo { width: 130px; height: 130px; background: radial-gradient(circle, rgba(255, 250, 200, 0.95) 0 18%, rgba(255, 214, 10, 0.55) 42%, rgba(255, 214, 10, 0) 70%); animation: halo 1.6s ease-in-out infinite; }
+    .rays { width: 150px; height: 150px; background: repeating-conic-gradient(rgba(255, 204, 0, 0.55) 0 7deg, transparent 7deg 30deg); -webkit-mask: radial-gradient(circle, transparent 34%, #000 42%, transparent 70%); mask: radial-gradient(circle, transparent 34%, #000 42%, transparent 70%); animation: rays 9s linear infinite; }
+    @keyframes halo { 50% { opacity: 0.65; transform: translate(-50%, -50%) scale(1.12); } }
+    @keyframes rays { to { transform: translate(-50%, -50%) rotate(360deg); } }
+    .parrot-wrap.fx-bulb .parrot { filter: brightness(1.18) drop-shadow(0 0 10px #ffd60a); }
+    .puff { position: fixed; z-index: 70; pointer-events: none; line-height: 1; }
+    @media (prefers-reduced-motion: reduce) { .flame, .halo, .rays, .parrot-wrap.fx-fire .parrot { animation: none; } }
     .parrot.talk svg { animation: hop 0.45s ease-in-out 2; }
     .parrot.talk .jaw { animation: chat 0.22s ease-in-out 6; }
     .parrot.peck svg { animation: peck 0.35s ease-in-out 3; }
-    @keyframes bob { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(3deg) translateY(-1px); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.982); } }
+    .parrot-wrap.flying .wing { display: inline; }
+    .parrot-wrap.flying .fold, .parrot-wrap.flying .footL, .parrot-wrap.flying .footR { display: none; }
+    .parrot-wrap.flying svg { animation: flyBody 0.26s ease-in-out infinite; }
+    .parrot .wingL { transform-origin: 400px 260px; }
+    .parrot .wingR { transform-origin: 560px 260px; }
+    .parrot-wrap.flying .wingL { animation: flapL 0.26s ease-in-out infinite; }
+    .parrot-wrap.flying .wingR { animation: flapR 0.26s ease-in-out infinite; }
+    @keyframes flapL { 0%, 100% { transform: rotate(28deg); } 50% { transform: rotate(-34deg); } }
+    @keyframes flapR { 0%, 100% { transform: rotate(-28deg); } 50% { transform: rotate(34deg); } }
+    @keyframes flyBody { 50% { transform: translateY(-4px); } }
+    .parrot-wrap.walking svg { animation: waddle 0.32s ease-in-out infinite; }
+    .parrot-wrap.walking .footL { animation: step 0.32s ease-in-out infinite; }
+    .parrot-wrap.walking .footR { animation: step 0.32s ease-in-out -0.16s infinite; }
+    @keyframes waddle { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+    @keyframes step { 50% { transform: translateY(-20px); } }
+    .parrot-wrap.scratching .scratch { display: inline; transform-origin: 385px 295px; animation: scratch 0.17s linear infinite; }
+    .parrot-wrap.scratching .footL { display: none; }
+    .parrot-wrap.scratching svg { animation: none; transform: rotate(-9deg); }
+    @keyframes scratch { 50% { transform: rotate(9deg); } }
     @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
     @keyframes hop { 50% { transform: translateY(-9px) rotate(-5deg); } }
     @keyframes chat { 50% { transform: translateY(4px); } }
     @keyframes peck { 50% { transform: rotate(-24deg); } }
-    .parrot-bubble { max-width: 190px; margin-top: -6px; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+    .parrot-bubble { position: absolute; right: 80%; bottom: 82%; width: max-content; max-width: 160px; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+    .parrot-wrap.near-left .parrot-bubble { right: auto; left: 80%; border-radius: 16px 16px 16px 4px; }
     .parrot-bubble.show { opacity: 1; transform: none; }
     .seed { position: fixed; left: 0; top: 0; z-index: 71; width: 9px; height: 13px; margin: -6px 0 0 -4px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #c98a3d; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); pointer-events: none; }
     @media (max-width: 760px) {
-      .parrot-wrap { right: 18px; bottom: calc(68px + env(safe-area-inset-bottom)); }
+      .parrot-wrap { width: 40px; }
       .parrot { width: 40px; height: 88px; }
     }
     @media (prefers-reduced-motion: reduce) { .parrot svg, .parrot .eye, .parrot .jaw { animation: none !important; } }
@@ -563,29 +614,39 @@
     </section>
   </div>
 
+  <div class="parrot-layer" id="parrotLayer">
   <div class="parrot-wrap" id="parrotWrap">
     <div class="parrot-bubble" id="parrotBubble" role="status"></div>
+    <div class="aura" id="parrotAura" aria-hidden="true"></div>
     <button class="parrot" id="parrotBtn" type="button" aria-label="앵무새">
       <svg viewBox="335 38 290 634" aria-hidden="true">
         <defs>
           <linearGradient id="lbBody" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="530">
-            <stop offset="0" stop-color="#4d8b4c"/><stop offset=".15" stop-color="#8d8f66"/>
-            <stop offset=".25" stop-color="#b98366"/><stop offset=".35" stop-color="#c49055"/>
-            <stop offset=".5" stop-color="#86a83c"/><stop offset=".7" stop-color="#63a33a"/><stop offset="1" stop-color="#3f8a3c"/>
+            <stop class="rbS" offset="0" style="stop-color:var(--p1,#4d8b4c);animation-delay:-0.00s"/><stop class="rbS" offset=".15" style="stop-color:var(--m1,#8d8f66);animation-delay:-0.45s"/>
+            <stop class="rbS" offset=".25" style="stop-color:var(--m2,#b98366);animation-delay:-0.75s"/><stop class="rbS" offset=".35" style="stop-color:var(--m3,#c49055);animation-delay:-1.05s"/>
+            <stop class="rbS" offset=".5" style="stop-color:var(--p2,#86a83c);animation-delay:-1.50s"/><stop class="rbS" offset=".7" style="stop-color:var(--p3,#63a33a);animation-delay:-2.10s"/><stop class="rbS" offset="1" style="stop-color:var(--p4,#3f8a3c);animation-delay:-3.00s"/>
           </linearGradient>
           <radialGradient id="lbFace" gradientUnits="userSpaceOnUse" cx="462" cy="105" r="108">
-            <stop offset="0" stop-color="#e5382b"/><stop offset=".45" stop-color="#e65a3f"/>
-            <stop offset=".75" stop-color="#dc7d5e" stop-opacity=".95"/><stop offset="1" stop-color="#c49068" stop-opacity="0"/>
+            <stop class="rbS" offset="0" style="stop-color:var(--f1,#e5382b);animation-delay:-0.00s"/><stop class="rbS" offset=".45" style="stop-color:var(--f2,#e65a3f);animation-delay:-1.35s"/>
+            <stop class="rbS" offset=".75" style="stop-color:var(--f3,#dc7d5e);animation-delay:-2.25s" stop-opacity=".95"/><stop class="rbS" offset="1" style="stop-color:var(--f4,#c49068);animation-delay:-3.00s" stop-opacity="0"/>
           </radialGradient>
         </defs>
-        <path d="M385 478C378 540 378 600 384 636L392 664L405 654L418 668L430 650L445 640C470 600 500 560 522 520L500 470Z" fill="#479341"/>
+        <g class="wing wingL">
+          <path class="rbF" d="M400 235C320 150 210 160 120 225C185 232 160 262 200 272C235 280 215 305 258 312C300 320 345 335 392 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.44s"/>
+          <path d="M120 225C185 232 160 262 200 272C170 268 130 250 120 225Z" fill="#26342c"/>
+        </g>
+        <g class="wing wingR">
+          <path class="rbF" d="M560 235C640 150 750 160 840 225C775 232 800 262 760 272C725 280 745 305 702 312C660 320 615 335 568 370Z" style="fill:var(--p9,#4f9636);animation-delay:-1.81s"/>
+          <path d="M840 225C775 232 800 262 760 272C790 268 830 250 840 225Z" fill="#26342c"/>
+        </g>
+        <path class="rbF" d="M385 478C378 540 378 600 384 636L392 664L405 654L418 668L430 650L445 640C470 600 500 560 522 520L500 470Z" style="fill:var(--p5,#479341);animation-delay:-2.18s"/>
         <path d="M384 500C378 560 379 610 386 640L396 560ZM522 515C500 552 480 590 455 628L466 560Z" fill="#26342c"/>
-        <path d="M416 500L413 650M440 500L432 640" stroke="#3a7d38" stroke-width="5" fill="none"/>
+        <path class="rbK" d="M416 500L413 650M440 500L432 640" style="stroke:var(--p6,#3a7d38);animation-delay:-2.55s" stroke-width="5" fill="none"/>
         <path d="M417 78C432 52 468 44 500 50C535 58 551 92 556 122C564 152 578 172 582 205C600 250 610 320 607 385C602 450 570 505 525 525C480 545 420 525 392 488C365 450 352 390 354 320C356 270 364 235 380 205C386 188 399 180 399 160C404 130 409 100 417 78Z" fill="url(#lbBody)"/>
         <path d="M415 85C432 62 470 58 505 72C545 92 570 150 560 195C530 235 470 245 425 215C405 200 392 190 392 175C405 150 405 112 415 85Z" fill="url(#lbFace)"/>
-        <path d="M418 80C430 64 455 58 482 66C505 72 512 88 500 98C480 96 462 102 452 120C440 108 428 100 415 96Z" fill="#df3428"/>
-        <path d="M376 222C350 290 350 390 372 470L390 540C402 480 400 420 388 370C378 320 378 270 376 222Z" fill="#35682f"/>
-        <path d="M588 250C610 320 606 420 562 488C560 420 570 330 588 250Z" fill="#549636"/>
+        <path class="rbF" d="M418 80C430 64 455 58 482 66C505 72 512 88 500 98C480 96 462 102 452 120C440 108 428 100 415 96Z" style="fill:var(--f5,#df3428);animation-delay:-2.92s"/>
+        <path class="rbF fold" d="M376 222C350 290 350 390 372 470L390 540C402 480 400 420 388 370C378 320 378 270 376 222Z" style="fill:var(--p7,#35682f);animation-delay:-0.29s"/>
+        <path class="rbF fold" d="M588 250C610 320 606 420 562 488C560 420 570 330 588 250Z" style="fill:var(--p8,#549636);animation-delay:-0.66s"/>
         <g class="eye">
           <circle cx="509" cy="100" r="11" fill="#f1d6c6"/><circle cx="509" cy="100" r="7.500" fill="#1a1210"/><circle cx="506.500" cy="97" r="2.500" fill="#fff"/>
         </g>
@@ -593,11 +654,14 @@
         <path d="M431 116C438 100 462 96 474 108C483 118 481 134 475 144C467 158 462 172 459 181C452 178 446 166 443 156C434 146 430 130 431 116Z" fill="#f0ddc4"/>
         <path d="M459 181C452 178 447 168 445 160Q455 164 464 158Z" fill="#a9a56f"/>
         <path d="M444 112Q458 105 470 115" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
-        <path d="M335 418Q450 440 540 470Q585 486 625 512" stroke="#8a5f4c" stroke-width="22" stroke-linecap="round" fill="none"/>
-        <path d="M372 424l-8-24M565 481l14-24M520 464l-4 24" stroke="#8a5f4c" stroke-width="7" stroke-linecap="round" fill="none"/>
-        <path d="M436 428q6 22 1 40M452 431q9 20 6 39M522 450q8 20 4 40M538 456q10 18 9 36" stroke="#8f8986" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <g stroke="#8f8986" stroke-width="10" stroke-linecap="round" fill="none">
+          <path class="footL" d="M440 505v18M440 520q-14 2-18 14M440 520q4 8 1 16M440 520q14 2 17 13"/>
+          <path class="footR" d="M515 505v18M515 520q-14 2-17 13M515 520q-2 8 1 16M515 520q14 2 18 14"/>
+        </g>
+        <g class="scratch"><path d="M384 290Q352 248 396 204" stroke="#8f8986" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M396 204q18-18 34-12M396 204q22-2 32 14M396 204q2-20 14-30" stroke="#8f8986" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M372 330C358 300 364 272 382 268C398 280 404 310 396 336Z" fill="#6f9a3c"/></g>
       </svg>
     </button>
+  </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -609,7 +673,7 @@
       const STORAGE_KEY = 'my_minimal_planner_v3';
       const DOW_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
       const EMOJI_CHOICES = ['📅', '✅', '🔥', '💡', '💼', '🏃', '🍽️', '🛒', '💊', '✈️'];
-      const COLOR_CHOICES = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#af52de', '#1c1c1e'];
+      const COLOR_CHOICES = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#af52de', '#1c1c1e', 'rainbow'];
       const DEFAULT_TITLE = '나만의 플래너';
 
       function fmtDate(d) {
@@ -629,7 +693,9 @@
       }
 
       // 검정 마커는 다크 모드에서도 보이도록 글자색을 따라감
+      const RAINBOW = 'conic-gradient(#ff4d4d, #ffa62b, #ffe14d, #4cd964, #3d9bff, #9b6bff, #ff4d4d)';
       function dotColor(c) {
+        if (c === 'rainbow') return RAINBOW;
         return !c || c === '#1c1c1e' ? 'var(--text)' : c;
       }
 
@@ -794,9 +860,12 @@
 
         function markers() {
           const m = state.markers || {};
+          const colors = Array.isArray(m.colors) ? m.colors : [...COLOR_CHOICES];
           return {
             emojis: Array.isArray(m.emojis) ? m.emojis : [...EMOJI_CHOICES],
-            colors: Array.isArray(m.colors) ? m.colors : [...COLOR_CHOICES]
+            // 예전에 저장한 목록에도 무지개를 한 번 넣어 줌 (그 뒤에 지우면 그대로 유지)
+            colors: m.rainbow || colors.includes('rainbow') ? colors : [...colors, 'rainbow'],
+            rainbow: true
           };
         }
 
@@ -820,7 +889,7 @@
             sw.style.background = dotColor(value);
             btn.appendChild(sw);
           }
-          btn.setAttribute('aria-label', editing ? `${value} 삭제` : value);
+          btn.setAttribute('aria-label', editing ? `${value === 'rainbow' ? '무지개' : value} 삭제` : value === 'rainbow' ? '무지개' : value);
           btn.addEventListener('click', () => {
             if (editing) {
               const m = markers();
@@ -901,7 +970,7 @@
 
             tools.append(
               emojiRow, colorRow,
-              textButton('기본값으로 되돌리기', 'marker-clear', () => saveMarkers({ emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES] }))
+              textButton('기본값으로 되돌리기', 'marker-clear', () => saveMarkers({ emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES], rainbow: true }))
             );
           }
           syncMarkerBtn();
@@ -1034,7 +1103,7 @@
         let over = null;
         let drop = null;
         let timer = null;
-        let anchor = null; // 머무르는지 판단하는 기준 위치
+        let pending = null; // 하위로 넣으려고 머무는 항목
         const container = start.target.closest('.task-item').parentElement;
         const clear = () => over?.classList.remove('drag-over', 'insert-before', 'insert-after');
         const isUpper = (el, y) => {
@@ -1051,7 +1120,7 @@
         const reset = () => {
           clearTimeout(timer);
           timer = null;
-          anchor = null;
+          pending = null;
         };
         const nothing = () => {
           clear();
@@ -1102,16 +1171,20 @@
             return;
           }
 
-          // 이미 하위로 넣기 상태면 같은 항목 위에 있는 동안 유지
-          if (drop?.type === 'in' && over === item) return;
+          // 항목 글자 줄의 가운데 = 하위로 넣기, 그 위·아래 = 사이에 끼우기
+          const line = item.querySelector('.task-row').getBoundingClientRect();
+          const off = Math.abs(y - (line.top + line.height / 2));
+          const inside = !parentId && !snapped;
 
-          mark(item, parentId ? 'out' : 'reorder', y);
-          ghost.textContent = parentId ? `↰ ${title}` : title;
+          // 하위로 넣기 상태는 손이 조금 흔들려도 유지
+          if (inside && drop?.type === 'in' && over === item && off <= 17) return;
 
-          if (parentId) return;
-          if (!anchor || anchor.item !== item || Math.hypot(x - anchor.x, y - anchor.y) > 6) {
+          if (inside && off <= 11) {
+            if (pending === item) return; // 가운데에 머무는 중
             reset();
-            anchor = { item, x, y };
+            mark(item, 'reorder', y);
+            ghost.textContent = title;
+            pending = item;
             timer = setTimeout(() => {
               clear();
               over = item;
@@ -1119,8 +1192,13 @@
               item.classList.add('drag-over');
               ghost.textContent = `↳ ${title}`;
               navigator.vibrate?.(10);
-            }, 650);
+            }, 350);
+            return;
           }
+
+          reset();
+          mark(item, parentId ? 'out' : 'reorder', y);
+          ghost.textContent = parentId ? `↰ ${title}` : title;
         };
         const end = (e) => {
           if (e.pointerId !== start.pointerId) return;
@@ -1522,7 +1600,10 @@
               item.className = 'week-task';
               item.textContent = `${t.emoji ? t.emoji + ' ' : ''}${t.title}`;
               item.addEventListener('pointerdown', (e) => startWeekDrag(e, item, key, t.id));
-              if (t.color) item.style.borderLeft = `3px solid ${dotColor(t.color)}`;
+              if (t.color === 'rainbow') {
+                item.style.borderLeft = '3px solid';
+                item.style.borderImage = 'linear-gradient(#ff4d4d, #ffe14d, #4cd964, #3d9bff, #9b6bff) 1';
+              } else if (t.color) item.style.borderLeft = `3px solid ${dotColor(t.color)}`;
               cell.appendChild(item);
             });
 
@@ -1904,6 +1985,189 @@
         parrotSay(`${lastPhrase}! ${lastPhrase}!`);
       }
 
+      // ── 색이 있는 일정을 끝내면 깃털이 그 색으로 (그날 하루 유지) ──
+      const TINT_KEY = 'planner_parrot_tint';
+      const readTint = () => {
+        try { return JSON.parse(localStorage.getItem(TINT_KEY)); } catch { return null; }
+      };
+      const toHsl = (hex) => {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+        const max = Math.max(r, g, b);
+        const d = max - Math.min(r, g, b);
+        const l = max - d / 2;
+        const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+      };
+      const hsl = (h, s, l) => `hsl(${Math.round((h + 360) % 360)}, ${Math.round(Math.max(0, Math.min(1, s)) * 100)}%, ${Math.round(Math.max(0, Math.min(1, l)) * 100)}%)`;
+      // 고른 색으로 깃털을, 그 색과 어울리는 이웃 색으로 얼굴을 칠함
+      function palette(color) {
+        const [h, sat, lum] = toHsl(color);
+        // 흰색~회색에 아주 가까우면 얼굴까지 무채색 (검정 쪽은 제외)
+        const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+        if (Math.max(...rgb) - Math.min(...rgb) <= 24 && lum >= 0.3) {
+          const tone = (l) => hsl(0, 0, l);
+          const base = Math.min(lum, 0.88); // 순백도 깃털 윤곽이 보이도록
+          const face = Math.max(0.5, Math.min(0.92, base > 0.7 ? base + 0.02 : base + 0.18));
+          return {
+            '--p1': tone(base - 0.06), '--p2': tone(base + 0.08), '--p3': tone(base + 0.02), '--p4': tone(base - 0.07), '--p5': tone(base - 0.04),
+            '--p6': tone(base - 0.16), '--p7': tone(base - 0.19), '--p8': tone(base + 0.05), '--p9': tone(base),
+            '--f1': tone(face - 0.02), '--f2': tone(face + 0.02), '--f3': tone(face + 0.05), '--f4': tone((face + base) / 2), '--f5': tone(face - 0.09),
+            '--m1': tone(base + (face - base) * 0.3), '--m2': tone(base + (face - base) * 0.7), '--m3': tone((face + base) / 2)
+          };
+        }
+        const grey = sat < 0.15;
+        const faceHue = grey ? 350 : h >= 190 && h < 250 ? h - 38 : h >= 250 && h < 330 ? h + 45
+          : h >= 330 || h < 20 ? h + 36 : h < 65 ? h - 26 : h < 180 ? 46 : h + 40;
+        const fs = grey ? 0.5 : Math.max(0.65, sat);
+        const body = (dl) => hsl(h, grey ? sat : sat * 0.95, lum + dl);
+        const face = (l) => hsl(faceHue, fs, l);
+        const mix = (rate) => `color-mix(in srgb, ${face(0.64)} ${rate}%, ${body(0.04)})`;
+        return {
+          '--p1': body(-0.06), '--p2': body(0.1), '--p3': body(0.02), '--p4': body(-0.07), '--p5': body(-0.03),
+          '--p6': body(-0.14), '--p7': body(-0.17), '--p8': body(0.05), '--p9': body(0),
+          '--f1': face(0.54), '--f2': face(0.61), '--f3': face(0.66), '--f4': mix(50), '--f5': face(0.49),
+          '--m1': mix(30), '--m2': mix(70), '--m3': mix(50)
+        };
+      }
+      function applyTint() {
+        const tint = readTint();
+        const color = tint?.date === fmtDate(new Date()) ? tint.color : '';
+        const wrap = document.getElementById('parrotWrap');
+        const vars = /^#[0-9a-f]{6}$/i.test(color) ? palette(color) : {};
+        ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'f1', 'f2', 'f3', 'f4', 'f5', 'm1', 'm2', 'm3']
+          .forEach((k) => wrap.style.removeProperty(`--${k}`));
+        Object.entries(vars).forEach(([k, v]) => wrap.style.setProperty(k, v));
+        wrap.classList.toggle('rainbow', color === 'rainbow');
+      }
+      // 무지개 앵무새로 변할 때 한 번 번쩍
+      function flash() {
+        const bird = document.getElementById('parrotBtn');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !bird.animate) return;
+        const r = bird.getBoundingClientRect();
+        const glow = document.createElement('span');
+        glow.className = 'flash';
+        glow.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`;
+        document.body.appendChild(glow);
+        glow.animate(
+          [{ transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 }],
+          { duration: 900, easing: 'ease-out' }
+        );
+        bird.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.2) drop-shadow(0 0 14px #fff)', offset: 0.3 }, { filter: 'brightness(1)' }], { duration: 900 });
+        burst(bird);
+        setTimeout(() => glow.remove(), 900);
+      }
+      function setTint(value) {
+        try {
+          if (value) localStorage.setItem(TINT_KEY, JSON.stringify(value));
+          else localStorage.removeItem(TINT_KEY);
+        } catch (err) { console.error(err); }
+        applyTint();
+        if (value?.color === 'rainbow') flash();
+      }
+      // 체크한 칸이 가리키는 일정 (하위 항목 포함)
+      function taskOf(box) {
+        const id = box.closest('[data-sub]')?.dataset.sub || box.closest('.task-item[data-id]')?.dataset.id;
+        if (!id) return null;
+        return Object.values(state.tasksByDate).flat().flatMap((t) => [t, ...(t.children || [])]).find((t) => t.id === id) || null;
+      }
+
+      // ── 이모지 일정을 끝내면 그 이모지의 특성이 앵무새에 (그날 하루) ──
+      const FX_KEY = 'planner_parrot_fx';
+      const HEARTS = { '❤': '#ff3b30', '♥': '#ff3b30', '🧡': '#ff9500', '💛': '#ffd60a', '💚': '#34c759', '💙': '#007aff', '🩵': '#5ac8fa', '💜': '#af52de', '🩷': '#ff6fae', '🤎': '#a2673f', '🖤': '#1c1c1e', '🤍': '#ffffff', '🩶': '#8e8e93',
+        '💕': '#ff6fae', '💖': '#ff6fae', '💗': '#ff6fae', '💓': '#ff6fae', '💞': '#ff6fae', '💘': '#ff6fae', '💝': '#ff6fae', '🥰': '#ff6fae', '😍': '#ff3b30' };
+      const bare = (emoji) => String(emoji || '').replace(/\uFE0F/g, '');
+      // 이모지마다 주변에 흩날리는 것
+      const BITS = { '📅': ['📅', '🗓️'], '✅': ['✅', '✨'], '🔥': ['🔥'], '💡': ['✨', '💡'], '💼': ['💼', '💰'], '🏃': ['💨', '💦'], '🍽': ['🍚', '🍓', '🍪', '🥕'], '🛒': ['🛍️', '🍎', '🥖'], '💊': ['💊', '➕', '✨'], '✈': ['☁️', '✈️'] };
+      const readFx = () => {
+        try {
+          const fx = JSON.parse(localStorage.getItem(FX_KEY));
+          return fx?.date === fmtDate(new Date()) ? fx : null;
+        } catch { return null; }
+      };
+      const calmMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const birdVisible = () => {
+        const wrap = document.getElementById('parrotWrap');
+        const r = document.getElementById('parrotBtn').getBoundingClientRect();
+        return !parrotOff && !document.hidden && wrap.style.visibility !== 'hidden' && r.bottom > 0 && r.top < window.innerHeight;
+      };
+      // 이모지 하나가 퐁 하고 떠오름
+      function puff(text, big) {
+        if (calmMotion() || !birdVisible()) return;
+        const r = document.getElementById('parrotBtn').getBoundingClientRect();
+        const el = document.createElement('span');
+        el.className = 'puff';
+        el.textContent = text;
+        el.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.35}px;font-size:${(big ? 17 : 12) + Math.random() * 6}px`;
+        document.body.appendChild(el);
+        if (!el.animate) return el.remove();
+        const dx = (Math.random() - 0.5) * (big ? 130 : 70);
+        const dy = -(34 + Math.random() * (big ? 60 : 36));
+        const time = 1100 + Math.random() * 500;
+        el.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
+            { transform: `translate(calc(-50% + ${dx * 0.6}px), calc(-50% + ${dy * 0.6}px)) scale(1.25)`, opacity: 1, offset: 0.4 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.9)`, opacity: 0 }
+          ],
+          { duration: time, easing: 'ease-out' }
+        );
+        setTimeout(() => el.remove(), time);
+      }
+      function applyFx() {
+        const fx = readFx();
+        const emoji = bare(fx?.emoji);
+        const wrap = document.getElementById('parrotWrap');
+        const aura = document.getElementById('parrotAura');
+        wrap.classList.toggle('fx-fire', emoji === '🔥');
+        wrap.classList.toggle('fx-bulb', emoji === '💡');
+        aura.innerHTML = emoji === '🔥'
+          ? [[2, 0.95], [22, 1.3], [50, 1.65], [78, 1.35], [98, 0.95]].map(([x, k], i) => `<span class="flame" style="left:${x}%;height:${Math.round(62 * k)}%;animation-delay:-${i * 0.17}s"></span>`).join('')
+          : emoji === '💡' ? '<span class="rays"></span><span class="halo"></span>' : '';
+      }
+      // 완료하는 순간 한 번 하는 동작
+      function celebrate(emoji) {
+        const bird = document.getElementById('parrotBtn');
+        const wrap = document.getElementById('parrotWrap');
+        const heart = HEARTS[emoji] ? emoji : '';
+        const bits = heart ? [heart === '❤' || heart === '♥' ? '❤️' : heart] : BITS[emoji] || [emoji];
+        for (let i = 0; i < (heart ? 14 : 8); i++) setTimeout(() => puff(bits[i % bits.length], true), i * 70);
+        if (calmMotion() || !bird.animate) return;
+        if (emoji === '✈') {
+          // 한 바퀴 비행
+          wrap.classList.add('flying');
+          bird.animate(
+            [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ transform: `translate(${Math.sin((i * Math.PI) / 4) * 46}px, ${(Math.cos((i * Math.PI) / 4) - 1) * 34}px)` })),
+            { duration: 1600, easing: 'ease-in-out' }
+          );
+          setTimeout(() => wrap.classList.remove('flying'), 1600);
+        } else if (emoji === '🏃') {
+          // 종종걸음 달리기
+          wrap.classList.add('walking');
+          bird.animate([0, 36, -36, 30, -20, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 1500 });
+          setTimeout(() => wrap.classList.remove('walking'), 1500);
+        }
+      }
+      function setFx(value) {
+        try {
+          if (value) localStorage.setItem(FX_KEY, JSON.stringify(value));
+          else localStorage.removeItem(FX_KEY);
+        } catch (err) { console.error(err); }
+        applyFx();
+        if (value) celebrate(bare(value.emoji));
+      }
+      // 효과가 켜져 있는 동안 가끔씩 계속 나옴 (하트는 자주)
+      let beat = 0;
+      setInterval(() => {
+        const emoji = bare(readFx()?.emoji);
+        if (!emoji) return;
+        beat += 1;
+        if (HEARTS[emoji]) puff(emoji === '❤' || emoji === '♥' ? '❤️' : emoji);
+        else if (beat % 4 === 0) {
+          const bits = BITS[emoji] || [emoji];
+          puff(bits[Math.floor(Math.random() * bits.length)]);
+        }
+      }, 800);
+
       function feedParrot(from) {
         if (parrotOff) return;
         const bird = document.getElementById('parrotBtn');
@@ -1919,6 +2183,17 @@
         };
         const seed = document.createElement('span');
         seed.className = 'seed';
+        const task = taskOf(from);
+        const emoji = task?.emoji || '';
+        const color = HEARTS[bare(emoji)] || (task && !emoji ? task.color : '');
+        if (emoji) {
+          seed.textContent = emoji;
+          seed.style.cssText = 'background:none;box-shadow:none;width:auto;height:auto;font-size:17px;margin:-10px 0 0 -10px';
+        } else if (color) seed.style.background = dotColor(color);
+        const change = () => {
+          if (color) setTint({ id: task.id, color, date: fmtDate(new Date()) });
+          if (emoji) setFx({ id: task.id, emoji, date: fmtDate(new Date()) });
+        };
         document.body.appendChild(seed);
         const x1 = a.left + a.width / 2;
         const y1 = a.top + a.height / 2;
@@ -1926,6 +2201,7 @@
         const y2 = b.top + b.height * 0.22;
         if (!seed.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           seed.remove();
+          change();
           return eat();
         }
         seed.animate(
@@ -1936,7 +2212,8 @@
           ],
           { duration: 700, easing: 'ease-in-out' }
         );
-        setTimeout(() => { seed.remove(); eat(); }, 700);
+        // 씨앗을 받아먹는 순간 깃털 색이 바뀜
+        setTimeout(() => { seed.remove(); change(); eat(); }, 700);
       }
 
       function renderTitle() {
@@ -2111,6 +2388,12 @@
         if (e.target.type === 'checkbox' && e.target.checked) {
           burst(e.target);
           feedParrot(e.target);
+        } else if (e.target.type === 'checkbox') {
+          // 색·효과를 준 일정의 체크를 풀면 원래대로
+          const id = taskOf(e.target)?.id;
+          if (!id) return;
+          if (readTint()?.id === id) setTint(null);
+          if (readFx()?.id === id) setFx(null);
         }
       }, true);
       document.getElementById('plantBtn').addEventListener('click', () => {
@@ -2119,7 +2402,7 @@
       });
       // 날짜가 바뀐 뒤 다시 열면 새싹을 새로 시작
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') render();
+        if (document.visibilityState === 'visible') { render(); applyTint(); applyFx(); }
       });
 
       document.getElementById('parrotToggle').addEventListener('click', () => {
@@ -2130,6 +2413,8 @@
       // 누르면 음표가 퐁퐁 나옴
       document.getElementById('parrotBtn').addEventListener('click', (e) => sing(e.currentTarget));
       showParrot();
+      applyTint();
+      applyFx();
 
       document.getElementById('weeklyAddBtn').addEventListener('click', () => {
         const input = document.getElementById('weeklyInput');
@@ -2199,6 +2484,370 @@
       document.getElementById('filterCat').addEventListener('change', renderLedger);
 
       render();
+
+      // ── 앵무새 돌아다니기: 화면 속 요소 위에 앉고, 안 보이게 되면 날아서 따라옴 ──
+      (function roam() {
+        const wrap = document.getElementById('parrotWrap');
+        const layer = document.getElementById('parrotLayer');
+        const bird = document.getElementById('parrotBtn');
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const PERCH = '.tabs, .segmented, h1, .cal-title-btn, strong, .dow, .day-num, .task-item, .composer input[type="text"], .bottom-bar input, .bottom-bar .btn, .plan-foot .btn, .panel, .month-extras, textarea, table thead';
+        const FEET = 0.776; // 그림에서 발바닥의 높이
+        let perch = null; // { el, dx } : 앉은 요소와 그 왼쪽 끝에서의 거리
+        let busy = false;
+        let waitTimer = null;
+        let actTimer = null;
+        let raf = 0;
+
+        const size = () => ({ w: bird.offsetWidth, h: bird.offsetHeight });
+        const bottomLimit = () => window.innerHeight - (window.innerWidth <= 760 ? 84 : 8);
+        const spot = (p) => {
+          const r = p.el.getBoundingClientRect();
+          const o = layer.getBoundingClientRect();
+          const { w, h } = size();
+          const x = Math.max(2, Math.min(r.left - o.left + p.dx, o.width - w - 2));
+          return { x, y: r.top - o.top - h * FEET };
+        };
+        const place = ({ x, y }) => {
+          wrap.style.transform = `translate(${x}px, ${y}px)`;
+          wrap.classList.toggle('near-left', x < 170);
+        };
+        const current = () => {
+          const m = new DOMMatrix(getComputedStyle(wrap).transform);
+          return { x: m.m41, y: m.m42 };
+        };
+        const shown = (el) => el.isConnected && el.getClientRects().length > 0;
+        // 요소 윗면이 화면 안에 있고, 그 위에 앵무새가 설 자리가 있는지
+        const roomy = (el) => {
+          if (!shown(el)) return false;
+          const r = el.getBoundingClientRect();
+          return r.width >= 24 && r.top - size().h * FEET >= 4 && r.top <= bottomLimit() - 8;
+        };
+        // 글자나 버튼을 덜 가리는 자리일수록 점수가 낮음
+        const covered = (x, top) => {
+          const { w, h } = size();
+          let n = 0;
+          [0.15, 0.4, 0.65].forEach((fy) => [0.25, 0.75].forEach((fx) => {
+            const hit = document.elementsFromPoint(x + w * fx, top - h * FEET + h * fy).find((e) => !layer.contains(e));
+            if (hit?.closest('input, textarea, select, button, .task-row, .day-cell, td')) n += 2;
+            else if (hit?.closest('h1, strong, .date-label, th, .dow')) n += 1;
+          }));
+          return n;
+        };
+        function findPerch(near) {
+          const { w } = size();
+          const found = [];
+          document.querySelectorAll(PERCH).forEach((el) => {
+            if (!roomy(el)) return;
+            const r = el.getBoundingClientRect();
+            // 요소마다 몇 군데를 살펴 가장 덜 가리는 자리를 고름
+            for (let i = 0; i < 4; i++) {
+              const span = Math.max(0, r.width - w);
+              const dx = r.width <= w ? (r.width - w) / 2 : span * (0.05 + Math.random() * 0.9);
+              const x = Math.max(2, Math.min(r.left + dx, window.innerWidth - w - 2));
+              // 손에서 놓았을 때는 가까운 자리를 우선
+              const far = near ? Math.hypot(x - near.x, r.top - size().h * FEET - near.y) / 70 : 0;
+              found.push({ el, dx, score: covered(x, r.top) * 2 + far + Math.random() * 1.5 });
+            }
+          });
+          found.sort((a, b) => a.score - b.score);
+          return found[0] || null;
+        }
+
+        function rest() {
+          clearTimeout(actTimer);
+          cancelAnimationFrame(raf);
+          wrap.classList.remove('flying', 'walking', 'scratching');
+          busy = false;
+        }
+
+        const squash = () => bird.firstElementChild.animate?.(
+          [{ transform: 'scale(1.12, 0.86)' }, { transform: 'scale(0.96, 1.05)' }, { transform: 'none' }],
+          { duration: 260, easing: 'ease-out' }
+        );
+
+        function flyTo(next) {
+          rest();
+          perch = next;
+          const end = spot(next);
+          const enter = wrap.dataset.enter;
+          delete wrap.dataset.enter;
+          if (calm.matches || wrap.dataset.fresh) {
+            delete wrap.dataset.fresh;
+            wrap.style.visibility = '';
+            return place(end);
+          }
+          wrap.style.visibility = '';
+          const o = layer.getBoundingClientRect();
+          const top = -o.top;
+          const { h } = size();
+          const from = current();
+          // 화면 밖에 있었다면, 있던 쪽 가장자리의 같은 가로 위치에서 들어옴
+          from.y = Math.max(top - h * 0.5, Math.min(from.y, top + window.innerHeight - h * 0.5));
+          from.x = Math.max(0, Math.min(from.x, o.width - size().w));
+          if (enter) {
+            // 화면 바깥 옆에서 시작
+            from.x = enter === 'left' ? -size().w * 2 : o.width + size().w;
+            from.y = Math.max(top, end.y - 30);
+          }
+          const dist = Math.hypot(end.x - from.x, end.y - from.y);
+          const time = Math.max(1000, Math.min(1900, dist * 3));
+          const lift = Math.min(70, 30 + dist * 0.12);
+          const began = performance.now();
+          busy = true;
+          wrap.classList.add('flying');
+          const frame = (now) => {
+            if (!shown(next.el)) { rest(); perch = null; return check(); }
+            const t = Math.min(1, (now - began) / time);
+            const k = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+            const to = spot(next); // 날아오는 동안 스크롤해도 따라감
+            const at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * lift };
+            place(at);
+            if (t < 1) { raf = requestAnimationFrame(frame); return; }
+            rest();
+            squash();
+            live();
+            check();
+          };
+          place(from);
+          raf = requestAnimationFrame(frame);
+        }
+
+        function walk() {
+          const r = perch.el.getBoundingClientRect();
+          const { w } = size();
+          const max = r.width - w;
+          if (max < 30) return false;
+          const from = Math.max(0, Math.min(perch.dx, max));
+          let step = (30 + Math.random() * 60) * (Math.random() < 0.5 ? -1 : 1);
+          if (from + step < 0 || from + step > max) step = -step;
+          const to = Math.max(0, Math.min(from + step, max));
+          const time = Math.abs(to - from) * 24;
+          const began = performance.now();
+          busy = true;
+          wrap.classList.add('walking');
+          const frame = (now) => {
+            if (!shown(perch.el)) { rest(); return check(); }
+            const t = Math.min(1, (now - began) / time);
+            perch.dx = from + (to - from) * t;
+            place(spot(perch));
+            if (t < 1) { raf = requestAnimationFrame(frame); return; }
+            rest();
+            live();
+          };
+          raf = requestAnimationFrame(frame);
+          return true;
+        }
+
+        // 가만히 있다가 가끔 걷거나 머리를 긁음
+        function live() {
+          clearTimeout(actTimer);
+          actTimer = setTimeout(() => {
+            if (!perch || busy || calm.matches || document.hidden || bird.classList.contains('dragging')) return live();
+            const pick = Math.random();
+            if (pick < 0.45 && shown(perch.el) && walk()) return;
+            if (pick < 0.75) {
+              wrap.classList.add('scratching');
+              actTimer = setTimeout(() => { wrap.classList.remove('scratching'); live(); }, 1400);
+              return;
+            }
+            live();
+          }, 2500 + Math.random() * 4000);
+        }
+
+        const inView = () => {
+          const r = bird.getBoundingClientRect();
+          return r.bottom - r.height * 0.3 > 20 && r.top + r.height * 0.3 < bottomLimit();
+        };
+        // 화면이 바뀔 때마다: 앉은 자리를 따라가고, 안 보이면 잠시 뒤 날아옴
+        function check() {
+          if (parrotOff || busy) return;
+          if (perch && !shown(perch.el)) {
+            // 목록을 다시 그려 요소가 바뀐 경우, 같은 자리의 요소에 그대로 앉음
+            const at = current();
+            const o = layer.getBoundingClientRect();
+            const { w, h } = size();
+            const same = !perch.el.isConnected && [...document.querySelectorAll(PERCH)].find((el) => {
+              if (!shown(el)) return false;
+              const r = el.getBoundingClientRect();
+              return Math.abs(r.top - o.top - (at.y + h * FEET)) < 4 && r.left - o.left <= at.x + w / 2 && r.right - o.left >= at.x + w / 2;
+            });
+            if (same) perch = { el: same, dx: at.x - (same.getBoundingClientRect().left - o.left) };
+            else perch = null;
+          }
+          if (perch) place(spot(perch));
+          clearTimeout(waitTimer);
+          if (perch && inView()) return;
+          // 앉을 곳이 사라지면 있던 자리에서 날갯짓하며 잠깐 머묾
+          const lostPerch = !perch && !wrap.dataset.fresh && !wrap.dataset.enter;
+          if (lostPerch && !calm.matches) wrap.classList.add('flying');
+          waitTimer = setTimeout(() => {
+            const next = findPerch();
+            if (next) flyTo(next);
+          }, wrap.dataset.enter ? 350 : lostPerch ? 500 : 900);
+        }
+
+        // 탭 순서상 오른쪽 탭으로 가면 왼쪽에서, 왼쪽 탭으로 가면 오른쪽에서 들어옴
+        const ORDER = ['cal', 'today', 'ledger'];
+        document.querySelector('.tabs').addEventListener('click', (e) => {
+          const tab = e.target.closest('button')?.dataset.tab;
+          if (!tab || tab === state.activeTab || parrotOff || calm.matches) return;
+          rest();
+          clearTimeout(waitTimer);
+          perch = null;
+          wrap.style.visibility = 'hidden';
+          wrap.dataset.enter = ORDER.indexOf(tab) > ORDER.indexOf(state.activeTab) ? 'left' : 'right';
+        }, true);
+
+        // ── 잡아서 옮기기 · 던지기 ──
+        const inScreen = () => {
+          const r = bird.getBoundingClientRect();
+          return { x: r.left, y: r.top };
+        };
+        const settle = () => {
+          const next = findPerch(inScreen());
+          if (next) flyTo(next);
+          else { rest(); perch = null; live(); check(); }
+        };
+        // 발밑에 요소가 있으면 거기에 그대로 앉음
+        const under = () => {
+          const b = bird.getBoundingClientRect();
+          const x = b.left + b.width / 2;
+          const y = b.top + b.height * FEET;
+          let best = null;
+          document.querySelectorAll(PERCH).forEach((el) => {
+            if (!shown(el)) return;
+            const r = el.getBoundingClientRect();
+            const gap = Math.abs(r.top - y);
+            if (gap <= 18 && x >= r.left && x <= r.right && (!best || gap < best.gap)) best = { el, dx: b.left - r.left, gap };
+          });
+          return best;
+        };
+        function toss(vx, vy) {
+          let at = current();
+          let last = performance.now();
+          const began = last;
+          busy = true;
+          wrap.classList.add('flying');
+          const frame = (now) => {
+            const dt = Math.min(32, now - last);
+            last = now;
+            const o = layer.getBoundingClientRect();
+            const { w, h } = size();
+            const minY = -o.top;
+            const maxY = minY + bottomLimit() - h;
+            at = { x: at.x + vx * dt, y: at.y + vy * dt };
+            // 화면 가장자리에서는 튕김
+            if (at.x < 0 || at.x > o.width - w) { at.x = Math.max(0, Math.min(at.x, o.width - w)); vx *= -0.7; }
+            if (at.y < minY || at.y > maxY) { at.y = Math.max(minY, Math.min(at.y, maxY)); vy *= -0.7; }
+            const drag = Math.pow(0.965, dt / 16);
+            vx *= drag;
+            vy *= drag;
+            place(at);
+            if (now - began < 1500 && Math.hypot(vx, vy) > 0.12) { raf = requestAnimationFrame(frame); return; }
+            settle();
+          };
+          raf = requestAnimationFrame(frame);
+        }
+
+        let grab = null;
+        let dragged = false;
+        bird.addEventListener('pointerdown', (e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          dragged = false;
+          const r = bird.getBoundingClientRect();
+          grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, trail: [] };
+          bird.setPointerCapture?.(e.pointerId);
+        });
+        bird.addEventListener('pointermove', (e) => {
+          if (!grab || e.pointerId !== grab.id) return;
+          if (!grab.moved) {
+            if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 7) return;
+            grab.moved = true;
+            rest();
+            clearTimeout(waitTimer);
+            perch = null;
+            busy = true;
+            wrap.classList.add('flying');
+            bird.classList.remove('talk', 'peck');
+            bird.classList.add('dragging');
+            layer.classList.add('holding');
+          }
+          const o = layer.getBoundingClientRect();
+          place({ x: e.clientX - grab.dx - o.left, y: e.clientY - grab.dy - o.top });
+          grab.trail.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+          if (grab.trail.length > 8) grab.trail.shift();
+        });
+        const release = (e) => {
+          if (!grab || e.pointerId !== grab.id) return;
+          const { moved, trail } = grab;
+          grab = null;
+          if (!moved) return;
+          dragged = true;
+          bird.classList.remove('dragging');
+          layer.classList.remove('holding');
+          rest();
+          // 마지막 0.1초의 움직임으로 던지는 속도를 계산
+          const now = performance.now();
+          const recent = trail.filter((p) => now - p.t < 110);
+          let vx = 0;
+          let vy = 0;
+          if (e.type === 'pointerup' && recent.length > 1) {
+            const a = recent[0];
+            const b = recent[recent.length - 1];
+            const dt = Math.max(16, b.t - a.t);
+            vx = (b.x - a.x) / dt;
+            vy = (b.y - a.y) / dt;
+          }
+          const speed = Math.hypot(vx, vy);
+          if (speed > 0.6 && !calm.matches) {
+            const k = Math.min(1, 2.6 / speed);
+            return toss(vx * k, vy * k);
+          }
+          const here = under();
+          if (here) {
+            perch = here;
+            place(spot(perch));
+            squash();
+            live();
+            return;
+          }
+          // 허공에 놓으면 잠깐 날갯짓하고 가까운 요소로 날아감
+          busy = true;
+          wrap.classList.add('flying');
+          waitTimer = setTimeout(() => { busy = false; settle(); }, 250);
+        };
+        bird.addEventListener('pointerup', release);
+        bird.addEventListener('pointercancel', release);
+        // 끌고 난 직후의 누르기는 노래로 치지 않음
+        wrap.addEventListener('click', (e) => {
+          if (dragged) e.stopPropagation();
+          dragged = false;
+        }, true);
+
+        let queued = false;
+        const soon = () => {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(() => { queued = false; check(); });
+        };
+        window.addEventListener('scroll', soon, { passive: true });
+        window.addEventListener('resize', soon);
+        new MutationObserver(soon).observe(document.querySelector('.app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+        new ResizeObserver(soon).observe(document.body);
+        document.addEventListener('visibilitychange', soon);
+        document.getElementById('parrotToggle').addEventListener('click', () => {
+          rest();
+          perch = null;
+          wrap.dataset.fresh = '1';
+          check();
+          live();
+        });
+        wrap.dataset.fresh = '1';
+        wrap.style.visibility = 'hidden';
+        check();
+        live();
+      })();
 
       // 동기화·백업용 창구 (기기마다 다른 화면 상태는 제외)
       const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers'];
