@@ -264,6 +264,7 @@
     .plant .leaves { transform-origin: 20px 27px; animation: sway 3.2s ease-in-out infinite; }
     @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
     @media (prefers-reduced-motion: reduce) { .plant .leaves { animation: none; } }
+    .petal { position: fixed; z-index: 70; pointer-events: none; width: 8px; height: 11px; border-radius: 80% 20% 70% 30%; transform: translate(-50%, -50%); }
     .spark { position: fixed; z-index: 70; pointer-events: none; font-size: 13px; line-height: 1; transform: translate(-50%, -50%); }
 
     /* 앵무새 (~2/3 축소) */
@@ -435,6 +436,29 @@
       .sheet-grab { display: block; }
     }
     @media (prefers-reduced-motion: reduce) { .sheet, .sheet-card { animation: none; } }
+
+    .memo-pad, .note-layer, .memo-note, .memo-trash { display: none; }
+    @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+      /* 가장자리에 숨은 메모지: 붙이는 메모지와 같은 모양, 평소엔 아주 조금만 */
+      .memo-pad { display: block; position: fixed; right: 0; top: 36%; z-index: 55; width: 170px; height: 154px; background: #fffbc4; border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); cursor: grab; opacity: 0.5; transform: translateX(156px) rotate(-2deg); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; user-select: none; }
+      .memo-pad:hover, .memo-pad:focus-visible { opacity: 1; transform: translateX(120px) rotate(-2deg); }
+      .note-layer { display: block; position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 60; }
+      .memo-note { display: flex; flex-direction: column; position: fixed; z-index: 61; background: #fffbc4; color: #3d3a20; border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); overflow: hidden; }
+      .memo-note.moving { box-shadow: 0 16px 32px rgba(0, 0, 0, 0.18); transform: rotate(-1.5deg); opacity: 0.96; }
+      .memo-note.torn { animation: tear 0.22s ease-out; }
+      .note-bar { flex: 0 0 26px; cursor: grab; touch-action: none; }
+      .memo-note textarea { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: 0; border-radius: 0; padding: 2px 14px 16px; margin: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; line-height: 1.5; }
+      .note-size { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 55%, rgba(170, 150, 40, 0.14) 55%); }
+      .note-x { position: absolute; top: 4px; right: 5px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #a39a63; font-size: 15px; line-height: 17px; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+      .memo-note:hover .note-x, .note-x:focus-visible { opacity: 1; }
+      .note-x:hover { background: rgba(0, 0, 0, 0.06); }
+      .note-ask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(255, 251, 196, 0.96); font-size: 14px; font-weight: 600; }
+      .note-ask[hidden] { display: none; }
+      .note-ask div { display: flex; gap: 8px; }
+      .note-ask button { border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; background: #fff; color: #3d3a20; cursor: pointer; }
+      .note-ask button[data-act="yes"] { background: var(--danger); color: #fff; }
+    }
+    @keyframes tear { from { transform: rotate(-9deg) scale(0.6); } }
   </style>
 </head>
 <body>
@@ -774,6 +798,7 @@
             incomeCategories: { 월급: 0, 부수입: 0, 용돈: 0, 기타: 0 }
           },
           transactions: [],
+          notes: [],
           markers: { emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES] }
         };
       }
@@ -796,7 +821,8 @@
             tasksByDate: parsed.tasksByDate || {},
             memosByDate: parsed.memosByDate || {},
             weeklyTasks: Array.isArray(parsed.weeklyTasks) ? parsed.weeklyTasks : [],
-            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            notes: Array.isArray(parsed.notes) ? parsed.notes : []
           };
         } catch (err) {
           console.error('Failed to load state:', err);
@@ -2104,9 +2130,9 @@
         STEM(18) + LEAF(16, 20, 28) + LEAF(24, 19, -28),
         STEM(12) + LEAF(16, 21, 28) + LEAF(24, 19, -28) + LEAF(17, 14, 35) + LEAF(23, 13, -35),
         STEM(12) + LEAF(15.5, 21, 25) + LEAF(24.5, 18, -30) + '<ellipse cx="20" cy="10" rx="4.6" ry="5.6" fill="#ff8fab"/><path d="M15.6 11q4.4 6 8.8 0l-1.8 4h-5.2z" fill="#3faa55"/>',
-        STEM(13) + LEAF(15.5, 22, 25) + LEAF(24.5, 20, -30) +
+        STEM(13) + LEAF(15.5, 22, 25) + LEAF(24.5, 20, -30) + '<g class="bloom">' +
           [0, 72, 144, 216, 288].map((a) => `<circle cx="20" cy="5.6" r="4.6" fill="#ff8fab" transform="rotate(${a} 20 10.6)"/>`).join('') +
-          '<circle cx="20" cy="10.6" r="3.6" fill="#ffd23f"/>'
+          '<circle cx="20" cy="10.6" r="3.6" fill="#ffd23f"/></g>'
       ];
       const POT = '<path d="M11 28h18l-2.2 10a2 2 0 0 1-2 1.6h-9.6a2 2 0 0 1-2-1.6z" fill="#e8966b"/>' +
         '<rect x="9.5" y="25.5" width="21" height="4.6" rx="2.2" fill="#f2a97f"/>' +
@@ -2133,6 +2159,46 @@
           [{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-6deg)' }, { transform: 'scale(0.95) rotate(4deg)' }, { transform: 'scale(1)' }],
           { duration: 600, easing: 'ease-out' }
         );
+      }
+
+      // 핀 꽃을 누르면: 기지개 켜듯 부풀며 살랑이고, 꽃잎이 흩날림
+      function bloomDance(svg) {
+        // 화분은 그대로 두고 꽃송이만 살짝 커지며 살랑임
+        const flower = svg.querySelector('.bloom');
+        if (!flower) return;
+        flower.style.transformOrigin = '20px 10.6px';
+        flower.getAnimations().forEach((anim) => anim.cancel());
+        flower.animate(
+          [[1, 0], [1.22, -12], [1.16, 10], [1.2, -7], [1.1, 4], [1.04, -2], [1, 0]].map(([k, deg]) => ({ transform: `scale(${k}) rotate(${deg}deg)` })),
+          { duration: 1900, easing: 'ease-in-out' }
+        );
+        // 꽃 뒤의 분홍빛
+        svg.querySelector('.aura-pink')?.remove();
+        flower.parentNode.insertAdjacentHTML('afterbegin', '<g class="aura-pink" opacity="0"><defs><radialGradient id="pinkAura"><stop offset="0" stop-color="#ff8fb4" stop-opacity=".95"/><stop offset=".55" stop-color="#ff9fc0" stop-opacity=".45"/><stop offset="1" stop-color="#ffb3cd" stop-opacity="0"/></radialGradient></defs><circle cx="20" cy="10.6" r="17" fill="url(#pinkAura)"/></g>');
+        const aura = svg.querySelector('.aura-pink');
+        const glow = aura.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.75, offset: 0.65 }, { opacity: 0 }], { duration: 2200, easing: 'ease-in-out' });
+        glow.onfinish = () => aura.remove();
+        const r = svg.getBoundingClientRect();
+        for (let i = 0; i < 9; i++) {
+          const petal = document.createElement('span');
+          petal.className = 'petal';
+          petal.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.3}px;background:${['#ffb3c7', '#ffd1dc', '#ff94b4'][i % 3]}`;
+          document.body.appendChild(petal);
+          // 위로 살짝 솟았다가 좌우로 흔들리며 내려앉음
+          const side = (i % 2 ? 1 : -1) * (12 + Math.random() * 30);
+          const up = 8 + Math.random() * 18;
+          const anim = petal.animate?.(
+            [
+              { transform: 'translate(-50%, -50%) scale(0.3) rotate(0deg)', opacity: 0 },
+              { transform: `translate(calc(-50% + ${side * 0.6}px), ${-up}px) scale(1) rotate(${side * 3}deg)`, opacity: 1, offset: 0.3 },
+              { transform: `translate(calc(-50% + ${side * 1.2}px), ${6 - up / 3}px) scale(0.95) rotate(${side * 5}deg)`, opacity: 0.9, offset: 0.65 },
+              { transform: `translate(calc(-50% + ${side * 0.8}px), ${34 + Math.random() * 16}px) scale(0.8) rotate(${side * 8}deg)`, opacity: 0 }
+            ],
+            { duration: 1700 + Math.random() * 500, delay: i * 90, easing: 'ease-in-out', fill: 'backwards' }
+          );
+          if (anim) anim.onfinish = () => petal.remove();
+          else petal.remove();
+        }
       }
 
       function burst(el) {
@@ -2552,7 +2618,176 @@
         input.select();
       }
 
+      // ── 메모지 (컴퓨터 전용): 가장자리 묶음에서 뜯어 아무 데나 붙임 ──
+      const memoPad = document.createElement('div');
+      memoPad.className = 'memo-pad';
+      memoPad.title = '눌러서 메모지 뜯기';
+      memoPad.setAttribute('role', 'button');
+      memoPad.tabIndex = 0;
+      memoPad.setAttribute('aria-label', '메모지 뜯기');
+      document.body.append(memoPad);
+      let noteTimer = null;
+      let carrying = false;
+
+      const findNote = (id) => (state.notes || []).find((n) => n.id === id);
+      function placeNote(el, n) {
+        // 창이 좁아져도 화면 밖으로 사라지지 않게
+        const w = Math.min(n.w, window.innerWidth - 16);
+        const h = Math.min(n.h, window.innerHeight - 16);
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        el.style.left = `${Math.max(8, Math.min(n.x, window.innerWidth - w - 8))}px`;
+        el.style.top = `${Math.max(8, Math.min(n.y, window.innerHeight - h - 8))}px`;
+      }
+      function updateNote(id, patch) {
+        const n = findNote(id);
+        if (!n) return;
+        Object.assign(n, patch);
+        save();
+      }
+
+      function makeNote(n) {
+        const el = document.createElement('div');
+        el.className = 'memo-note';
+        el.innerHTML = '<div class="note-bar"></div><textarea aria-label="메모" placeholder="메모…" spellcheck="false"></textarea><div class="note-size" title="끌어서 크기 조절"></div>' +
+          '<button type="button" class="note-x" aria-label="메모 삭제">×</button>' +
+          '<div class="note-ask" hidden><span>삭제할까요?</span><div><button type="button" data-act="no">취소</button><button type="button" data-act="yes">삭제</button></div></div>';
+        const ask = el.querySelector('.note-ask');
+        el.querySelector('.note-x').addEventListener('click', () => { ask.hidden = false; });
+        ask.querySelector('[data-act="no"]').addEventListener('click', () => { ask.hidden = true; });
+        ask.querySelector('[data-act="yes"]').addEventListener('click', () => {
+          clearTimeout(noteTimer);
+          state.notes = state.notes.filter((x) => x.id !== el.dataset.id);
+          el.remove();
+          sfx('del');
+          save();
+        });
+        const text = el.querySelector('textarea');
+        text.value = n.text || '';
+        text.addEventListener('input', () => {
+          const item = findNote(el.dataset.id);
+          if (!item) return;
+          item.text = text.value;
+          clearTimeout(noteTimer);
+          noteTimer = setTimeout(save, 400);
+        });
+        text.addEventListener('blur', () => { if (findNote(el.dataset.id)) save(); });
+        // 누른 메모지를 맨 앞으로 (글자 입력이 끊기지 않게 순서 대신 겹침 값만 바꿈)
+        el.addEventListener('pointerdown', () => {
+          document.querySelectorAll('.memo-note').forEach((other) => { other.style.zIndex = ''; });
+          el.style.zIndex = 62;
+        });
+        const drag = (handle, onMove, onEnd) => handle.addEventListener('pointerdown', (start) => {
+          if (start.button !== 0) return;
+          start.preventDefault();
+          const box = el.getBoundingClientRect();
+          handle.setPointerCapture(start.pointerId);
+          const move = (e) => onMove(e, start, box);
+          const end = (e) => {
+            handle.removeEventListener('pointermove', move);
+            handle.removeEventListener('pointerup', end);
+            handle.removeEventListener('pointercancel', end);
+            onEnd(e);
+          };
+          handle.addEventListener('pointermove', move);
+          handle.addEventListener('pointerup', end);
+          handle.addEventListener('pointercancel', end);
+        });
+        drag(el.querySelector('.note-bar'), (e, start, box) => {
+          el.classList.add('moving');
+          el.style.left = `${box.left + e.clientX - start.clientX}px`;
+          el.style.top = `${box.top + e.clientY - start.clientY}px`;
+        }, (e) => {
+          el.classList.remove('moving');
+          updateNote(el.dataset.id, { x: parseFloat(el.style.left), y: parseFloat(el.style.top) });
+          const item = findNote(el.dataset.id);
+          if (item) placeNote(el, item);
+        });
+        drag(el.querySelector('.note-size'), (e, start, box) => {
+          el.style.width = `${Math.max(130, Math.min(640, box.width + e.clientX - start.clientX))}px`;
+          el.style.height = `${Math.max(100, Math.min(640, box.height + e.clientY - start.clientY))}px`;
+        }, () => updateNote(el.dataset.id, { w: parseFloat(el.style.width), h: parseFloat(el.style.height) }));
+        return el;
+      }
+
+      let noteLayer = null;
+      function renderNotes() {
+        if (!noteLayer) {
+          noteLayer = document.createElement('div');
+          noteLayer.className = 'note-layer';
+          document.body.appendChild(noteLayer);
+        }
+        const list = state.notes || [];
+        [...noteLayer.children].forEach((el) => { if (!list.some((n) => n.id === el.dataset.id)) el.remove(); });
+        list.forEach((n) => {
+          let el = noteLayer.querySelector(`[data-id="${n.id}"]`);
+          if (!el) {
+            el = makeNote(n);
+            el.dataset.id = n.id;
+            noteLayer.appendChild(el);
+          }
+          if (el.classList.contains('moving')) return;
+          const text = el.querySelector('textarea');
+          if (document.activeElement !== text) text.value = n.text || '';
+          placeNote(el, n);
+        });
+      }
+      window.addEventListener('resize', () => renderNotes());
+
+      // 누른 채 끌어다 놓거나, 한 번 눌러 뜯은 뒤 붙일 곳을 다시 누름
+      function tearNote(start) {
+        if (carrying) return;
+        carrying = true;
+        const note = { id: uid(), text: '', x: 0, y: 0, w: 200, h: 180 };
+        const ghost = makeNote(note);
+        ghost.classList.add('moving', 'torn');
+        document.body.appendChild(ghost);
+        sfx('uncheck');
+        const follow = (x, y) => {
+          note.x = x - 100;
+          note.y = y - 14;
+          Object.assign(ghost.style, { left: `${note.x}px`, top: `${note.y}px`, width: `${note.w}px`, height: `${note.h}px` });
+        };
+        const move = (e) => follow(e.clientX, e.clientY);
+        const finish = (keep) => {
+          window.removeEventListener('pointermove', move, true);
+          window.removeEventListener('pointerup', up, true);
+          window.removeEventListener('pointerdown', down, true);
+          window.removeEventListener('keydown', key, true);
+          carrying = false;
+          ghost.remove();
+          if (!keep) return sfx('del');
+          state.notes = [...(state.notes || []), note];
+          save();
+          renderNotes();
+          sfx('add');
+          noteLayer.querySelector(`[data-id="${note.id}"] textarea`)?.focus();
+        };
+        const up = (e) => {
+          if (Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 30) finish(true);
+        };
+        const down = (e) => { e.preventDefault(); e.stopPropagation(); move(e); finish(true); };
+        const key = (e) => { if (e.key === 'Escape') finish(false); };
+        window.addEventListener('pointermove', move, true);
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointerdown', down, true);
+        window.addEventListener('keydown', key, true);
+        follow(start.clientX, start.clientY);
+      }
+      memoPad.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        tearNote(e);
+      });
+      memoPad.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        tearNote({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 3 });
+      });
+
       function render() {
+        renderNotes();
         // 예전의 '오늘 일정' 탭은 캘린더의 일별 보기로
         if (state.activeTab === 'today') { state.activeTab = 'cal'; state.viewMode = 'day'; }
         renderTitle();
@@ -2720,7 +2955,16 @@
       }, true);
       document.getElementById('plantBtn').addEventListener('click', () => {
         const { done, total } = todayProgress();
-        showToast(!total ? '오늘 일정을 적어 주세요 🌱' : done === total ? '꽃이 피었어요 🌸' : `${total - done}개 더 하면 꽃이 펴요 🌱`);
+        // 누르면 바람을 탄 듯 살랑임 (화분 밑동을 축으로 점점 잦아듦)
+        const svg = document.querySelector('#plantBtn svg');
+        const bloomed = total > 0 && done === total;
+        if (svg?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          svg.style.transformOrigin = '50% 92%';
+          svg.getAnimations().forEach((anim) => anim.cancel());
+          if (bloomed) bloomDance(svg);
+          else svg.animate([0, -9, 7, -5, 3, -1.5, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })), { duration: 1500, easing: 'ease-in-out' });
+        }
+        if (!total) showToast('오늘 일정을 적어 주세요 🌱');
       });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') { render(); applyTint(); applyFx(); }
@@ -3256,7 +3500,7 @@
         live();
       })();
 
-      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers'];
+      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers', 'notes'];
       const pick = (src) => {
         const out = {};
         SYNC_KEYS.forEach((k) => { out[k] = src[k] ?? defaultState()[k] ?? DEFAULT_TITLE; });
