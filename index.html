@@ -459,6 +459,8 @@
       .note-ask button[data-act="yes"] { background: var(--danger); color: #fff; }
     }
     @keyframes tear { from { transform: rotate(-9deg) scale(0.6); } }
+    .parrot .party-hat { display: none; }
+    .parrot-wrap.newyear .party-hat { display: inline; }
   </style>
 </head>
 <body>
@@ -716,6 +718,11 @@
             <g opacity="0"><animate attributeName="opacity" dur="1.1s" begin="-0.4s" values="0;.8;.6;0" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" dur="1.1s" begin="-0.4s" values="480 640;505 430;465 200" repeatCount="indefinite"/><path transform="scale(1.9)" d="M0-22C4-8 12-3 11 7C10 15 5 18 0 18C-6 18-11 13-11 6C-11-4-2-8 0-22Z" fill="#fff08a"/></g>
             <g opacity="0"><animate attributeName="opacity" dur="1.6s" begin="-1.1s" values="0;.8;.6;0" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" dur="1.6s" begin="-1.1s" values="420 640;445 430;405 200" repeatCount="indefinite"/><path transform="scale(2.5)" d="M0-22C4-8 12-3 11 7C10 15 5 18 0 18C-6 18-11 13-11 6C-11-4-2-8 0-22Z" fill="#ff8a00"/></g>
             <g opacity="0"><animate attributeName="opacity" dur="1.25s" begin="-0.2s" values="0;.8;.6;0" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" dur="1.25s" begin="-0.2s" values="540 640;565 430;525 200" repeatCount="indefinite"/><path transform="scale(1.7)" d="M0-22C4-8 12-3 11 7C10 15 5 18 0 18C-6 18-11 13-11 6C-11-4-2-8 0-22Z" fill="#ffc400"/></g></g></g>
+          <g class="party-hat" transform="translate(18 -2) rotate(-6 468 76)">
+            <path d="M424 80L468-34L514 80Q469 96 424 80Z" fill="#ff5c8a"/>
+            <path d="M452 7L484 7L492 27Q468 33 444 27Z M436 48L500 48L508 66Q469 78 430 66Z" fill="#ffd23f"/>
+            <circle cx="468" cy="-36" r="17" fill="#5ac8fa"/>
+          </g>
         </svg>
       </button>
     </div>
@@ -2303,7 +2310,6 @@
         const word = lastWord(memo);
         // 흉내 소리가 끝난 뒤에 메모를 따라 말함
         if (word) setTimeout(() => { lastPhrase = word; parrotSay(`${word}! ${word}!`); }, 650);
-        else parrotSay(income ? '짤랑!' : '휘리릭~', 'talk', true);
       }
 
       const TINT_KEY = 'planner_parrot_tint';
@@ -3499,6 +3505,32 @@
         check();
         live();
       })();
+
+      // ── 1월 1일: 고깔모자를 쓰고 새해 인사 ──
+      const isNewYear = () => { const d = new Date(); return d.getMonth() === 0 && d.getDate() === 1; };
+      const dressUp = () => document.getElementById('parrotWrap').classList.toggle('newyear', isNewYear());
+      let greetedAt = 0;
+      function greetNewYear() {
+        dressUp();
+        if (!isNewYear() || parrotOff || document.hidden) return;
+        greetedAt = Date.now();
+        parrotSay('해피뉴이어! 해피뉴이어!', 'talk', true);
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => document.getElementById('parrotBubble').classList.remove('show'), 4500);
+        play([0, 0.55].flatMap((at) => [...chirp(at, 2093, 2093), ...chirp(at + 0.11, 2637, 2637), ...chirp(at + 0.22, 3136, 3520)]));
+        burst(document.getElementById('parrotBtn'));
+      }
+      dressUp();
+      setTimeout(greetNewYear, 2600);
+      // 켜 둔 채 새해가 되거나, 다시 돌아왔을 때
+      let wasNewYear = isNewYear();
+      setInterval(() => {
+        const now = isNewYear();
+        if (now !== wasNewYear) { wasNewYear = now; greetNewYear(); }
+      }, 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - greetedAt > 60000) setTimeout(greetNewYear, 1200); });
+      // 소리는 한 번 누른 뒤에만 낼 수 있어서, 첫 터치 때 한 번 더 외침
+      document.addEventListener('click', () => setTimeout(greetNewYear, 1200), { once: true });
 
       const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers', 'notes'];
       const pick = (src) => {
