@@ -461,6 +461,8 @@
     @keyframes tear { from { transform: rotate(-9deg) scale(0.6); } }
     .parrot .party-hat { display: none; }
     .parrot-wrap.newyear .party-hat { display: inline; }
+    .birth-row { display: flex; gap: 10px; padding: 4px 0 6px; }
+    .birth-row select { flex: 1; min-width: 0; font-size: 17px; padding: 10px 12px; }
   </style>
 </head>
 <body>
@@ -492,6 +494,7 @@
                 <button class="btn hidden" id="logoutBtn" type="button">로그아웃</button>
                 <button class="btn" id="parrotToggle" type="button">앵무새 재우기</button>
                 <button class="btn" id="soundToggle" type="button">효과음 끄기</button>
+                <button class="btn" id="birthBtn" type="button">생일 설정</button>
                 <button class="btn" id="exportBtn" type="button">백업 저장</button>
                 <button class="btn" id="importBtn" type="button">백업 불러오기</button>
                 <input type="file" id="importFile" accept=".json,application/json" hidden />
@@ -806,6 +809,7 @@
           },
           transactions: [],
           notes: [],
+          birthday: '',
           markers: { emojis: [...EMOJI_CHOICES], colors: [...COLOR_CHOICES] }
         };
       }
@@ -829,7 +833,8 @@
             memosByDate: parsed.memosByDate || {},
             weeklyTasks: Array.isArray(parsed.weeklyTasks) ? parsed.weeklyTasks : [],
             transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-            notes: Array.isArray(parsed.notes) ? parsed.notes : []
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            birthday: typeof parsed.birthday === 'string' ? parsed.birthday : ''
           };
         } catch (err) {
           console.error('Failed to load state:', err);
@@ -842,6 +847,7 @@
       }
 
       let state = loadState();
+      state.selectedDate = fmtDate(new Date()); // 앱을 열면 항상 오늘부터
       let toastTimer = null;
 
       // ── 효과음: 파일 없이 바로 만들어 냄 ──
@@ -2846,12 +2852,14 @@
 
       document.getElementById('modeWeek').addEventListener('click', () => {
         state.viewMode = 'week';
+        state.selectedDate = fmtDate(new Date());
         save();
         render();
       });
 
       document.getElementById('modeDay').addEventListener('click', () => {
         state.viewMode = 'day';
+        state.selectedDate = fmtDate(new Date());
         save();
         render();
       });
@@ -2926,6 +2934,17 @@
           if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) document.getElementById(dx < 0 ? 'nextPeriod' : 'prevPeriod').click();
         });
       })();
+
+      // 1분 넘게 나갔다 돌아오면 다시 연 것으로 보고 오늘로 (잠깐 다녀온 것은 그대로)
+      let awaySince = 0;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) awaySince = Date.now();
+        else if (awaySince && Date.now() - awaySince > 60000) {
+          state.selectedDate = fmtDate(new Date());
+          save();
+          render();
+        }
+      });
 
       document.getElementById('todayBack').addEventListener('click', () => {
         state.selectedDate = fmtDate(new Date());
@@ -3506,22 +3525,80 @@
         live();
       })();
 
-      // ── 1월 1일: 고깔모자를 쓰고 새해 인사 ──
+      // ── 1월 1일과 생일: 고깔모자를 쓰고 인사 ──
       const isNewYear = () => { const d = new Date(); return d.getMonth() === 0 && d.getDate() === 1; };
-      const dressUp = () => document.getElementById('parrotWrap').classList.toggle('newyear', isNewYear());
+      // 2월 29일생은 평년에는 2월 28일에 축하
+      function isBirthday() {
+        if (!state.birthday) return false;
+        const d = new Date();
+        const leap = new Date(d.getFullYear(), 1, 29).getMonth() === 1;
+        const target = state.birthday === '02-29' && !leap ? '02-28' : state.birthday;
+        return fmtDate(d).slice(5) === target;
+      }
+      const isParty = () => isNewYear() || isBirthday();
+      const dressUp = () => document.getElementById('parrotWrap').classList.toggle('newyear', isParty());
       let greetedAt = 0;
-      const cheer = () => play([0, 0.55].flatMap((at) => [...chirp(at, 2093, 2093), ...chirp(at + 0.11, 2637, 2637), ...chirp(at + 0.22, 3136, 3520)]));
+      const newYearSong = () => play([0, 0.55].flatMap((at) => [...chirp(at, 2093, 2093), ...chirp(at + 0.11, 2637, 2637), ...chirp(at + 0.22, 3136, 3520)]));
+      // 생일에는 새소리로 부르는 생일 노래 첫 두 마디
+      const birthdaySong = () => {
+        let t = 0;
+        const tones = [[1568, 0.16], [1568, 0.1], [1760, 0.28], [1568, 0.28], [2093, 0.28], [1976, 0.5], [1568, 0.16], [1568, 0.1], [1760, 0.28], [1568, 0.28], [2349, 0.28], [2093, 0.55]]
+          .map(([f, len]) => { const tone = [t, f * 0.96, f, len * 0.85, 0.09, 'sine']; t += len; return tone; });
+        play(tones);
+      };
+      const cheer = () => (isBirthday() ? birthdaySong() : newYearSong());
       function greetNewYear() {
         dressUp();
-        if (!isNewYear() || parrotOff || document.hidden) return;
+        if (!isParty() || parrotOff || document.hidden) return;
         greetedAt = Date.now();
-        parrotSay('해피뉴이어! 해피뉴이어!', 'talk', true);
+        const birthday = isBirthday();
+        parrotSay(birthday ? (isNewYear() ? '해피뉴이어! 생일 축하해!' : '생일 축하해! 생일 축하해!') : '해피뉴이어! 해피뉴이어!', 'talk', true);
+        if (birthday) ['🎂', '🎉', '🎁'].forEach((icon, i) => setTimeout(() => puff(icon, true), i * 250));
         clearTimeout(bubbleTimer);
         bubbleTimer = setTimeout(() => document.getElementById('parrotBubble').classList.remove('show'), 4500);
         cheer();
       }
       dressUp();
       setTimeout(greetNewYear, 2600);
+      // 생일 입력 창
+      (function () {
+        const sheet = document.createElement('div');
+        sheet.className = 'sheet hidden';
+        const options = (n, unit) => Array.from({ length: n }, (_, i) => `<option value="${String(i + 1).padStart(2, '0')}">${i + 1}${unit}</option>`).join('');
+        sheet.innerHTML = '<div class="sheet-card" role="dialog" aria-modal="true" aria-label="생일 설정"><div class="sheet-grab"></div>' +
+          '<div class="sheet-head"><strong>생일 설정</strong></div>' +
+          `<div class="birth-row"><select aria-label="월">${options(12, '월')}</select><select aria-label="일">${options(31, '일')}</select></div>` +
+          '<div class="sheet-foot"><button type="button" data-act="clear">지우기</button><span><button type="button" data-act="close">취소</button><button type="button" data-act="save">저장</button></span></div></div>';
+        document.body.appendChild(sheet);
+        const [month, day] = sheet.querySelectorAll('select');
+        // 달에 없는 날짜는 고를 수 없게 (2월은 29일까지)
+        const limit = () => {
+          const max = new Date(2028, Number(month.value), 0).getDate();
+          [...day.options].forEach((o, i) => { o.disabled = o.hidden = i >= max; });
+          if (Number(day.value) > max) day.value = String(max);
+        };
+        month.addEventListener('change', limit);
+        const close = () => sheet.classList.add('hidden');
+        document.getElementById('birthBtn').addEventListener('click', () => {
+          [month.value, day.value] = (state.birthday || fmtDate(new Date()).slice(5)).split('-');
+          limit();
+          document.getElementById('accountMenu').classList.add('hidden');
+          sheet.classList.remove('hidden');
+        });
+        sheet.addEventListener('click', (e) => {
+          const act = e.target.closest('button')?.dataset.act;
+          if (e.target === sheet || act === 'close') return close();
+          if (act !== 'save' && act !== 'clear') return;
+          state.birthday = act === 'save' ? `${month.value}-${day.value}` : '';
+          save();
+          close();
+          dressUp();
+          showToast(act === 'save' ? `생일을 ${Number(month.value)}월 ${Number(day.value)}일로 저장했어요` : '생일을 지웠어요');
+          if (act === 'save' && isBirthday()) setTimeout(() => { greetNewYear(); cheer(); }, 600);
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      })();
+
       // 켜 둔 채 날짜가 바뀌면 모자만 쓰고 벗음 (외치는 건 접속할 때만)
       setInterval(dressUp, 1000);
       // 10분 넘게 나갔다가 다시 들어오면 새로 접속한 것으로 봄
@@ -3533,7 +3610,7 @@
       // 접속 직후에는 소리가 막혀 있어, 인사 중에 화면을 누르면 소리만 들려줌
       document.addEventListener('click', () => { if (Date.now() - greetedAt < 4500) cheer(); }, { once: true });
 
-      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers', 'notes'];
+      const SYNC_KEYS = ['title', 'tasksByDate', 'memosByDate', 'weeklyTasks', 'monthlyTasks', 'budget', 'transactions', 'markers', 'notes', 'birthday'];
       const pick = (src) => {
         const out = {};
         SYNC_KEYS.forEach((k) => { out[k] = src[k] ?? defaultState()[k] ?? DEFAULT_TITLE; });
